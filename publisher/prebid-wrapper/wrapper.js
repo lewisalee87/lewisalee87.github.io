@@ -153,6 +153,33 @@ window.NW.wrapper = (function () {
   }
 
   /**
+   * Work out which GAM ad unit path a slot should request, in priority order:
+   *   1. an explicit per-slot override in adServer.slotPaths
+   *   2. adServer.adUnitPathTemplate, with {network} and {slot} substituted
+   *   3. the inventory path declared in slots.js, with its network code
+   *      swapped for the configured one
+   *
+   * Step 3 is what makes "point this at my own GAM account" a one-field change:
+   * the inventory structure stays, only the network moves.
+   */
+  function resolveGamPath(slotDef) {
+    var ad = cfg.adServer;
+    var network = String(ad.networkCode || '').replace(/^\//, '');
+
+    if (ad.slotPaths && ad.slotPaths[slotDef.name]) return ad.slotPaths[slotDef.name];
+
+    if (ad.adUnitPathTemplate) {
+      return ad.adUnitPathTemplate
+        .replace(/\{network\}/g, network)
+        .replace(/\{slot\}/g, slotDef.name)
+        .replace(/\{page\}/g, state.pageType);
+    }
+
+    if (!network) return slotDef.gamPath;
+    return slotDef.gamPath.replace(/^\/\d+/, '/' + network);
+  }
+
+  /**
    * Read the DOM for slot containers and turn each into a runtime record.
    * Containers that resolve to nothing on this device are collapsed so the
    * layout does not keep an empty hole.
@@ -173,12 +200,20 @@ window.NW.wrapper = (function () {
 
       var record = Object.assign({}, def, {
         el: el,
+        gamPath: resolveGamPath(def),
+        inventoryPath: def.gamPath,   // as declared in slots.js, before remapping
         status: 'pending',      // pending -> requested -> bids-back -> rendered
         auctionCount: 0,
         refreshCount: 0,
         viewableAt: null,
         lastAuctionId: null,
-        gptSlot: null
+        gptSlot: null,
+        // Everything GPT tells us about this slot, for the Lab's GPT tab.
+        gpt: {
+          requestedAt: null, responseAt: null, renderEndedAt: null,
+          onloadAt: null, viewableAt: null,
+          inViewPercent: null, render: null, queryId: null, renderCount: 0
+        }
       });
       state.slots[name] = record;
       el.setAttribute('data-nw-state', 'pending');
@@ -214,6 +249,11 @@ window.NW.wrapper = (function () {
     log('prebid.loading', { url: url });
   }
 
+  /** True when bids and the ad server disagree on currency. */
+  function currencyConversionNeeded() {
+    return cfg.currency.bidCurrency !== cfg.currency.adServerCurrency;
+  }
+
   function priceGranularity() {
     return cfg.auction.priceGranularity === 'custom' ? 'custom' : cfg.auction.priceGranularity;
   }
@@ -246,13 +286,21 @@ window.NW.wrapper = (function () {
       pbCfg.targetingControls.addTargetingKeys = cfg.auction.targetingControls.addTargetingKeys;
     }
 
-    if (cfg.currency.enabled) {
+    // The currency module is engaged exactly when a conversion is needed, so
+    // there is no separate switch that can be left in the wrong position.
+    if (currencyConversionNeeded()) {
       pbCfg.currency = {
         adServerCurrency: cfg.currency.adServerCurrency,
-        granularityMultiplier: cfg.currency.granularityMultiplier,
-        defaultRates: cfg.currency.defaultRates,
-        conversionRateFile: cfg.currency.conversionRateFile
+        granularityMultiplier: cfg.currency.granularityMultiplier
       };
+      if (cfg.currency.useLiveRates) {
+        pbCfg.currency.conversionRateFile = cfg.currency.conversionRateFile;
+        pbCfg.currency.defaultRates = cfg.currency.rates;
+      } else {
+        // Supplying `rates` makes Prebid skip the rate file fetch, which keeps
+        // conversions identical run to run.
+        pbCfg.currency.rates = cfg.currency.rates;
+      }
     }
 
     if (cfg.adServer.mode === 'gpt' && cfg.adServer.gptPreAuction) {
@@ -410,14 +458,34 @@ window.NW.wrapper = (function () {
    * ad stack, because the page still looks fine.
    */
   function warnAboutSilentNoOps() {
-    var bidCurrency = cfg.mock.enabled ? cfg.mock.currency : 'USD';
+    var bidCurrency = cfg.currency.bidCurrency;
 
-    if (cfg.floors.enabled && !cfg.currency.enabled && cfg.floors.currency !== bidCurrency) {
+    if (cfg.floors.enabled && !currencyConversionNeeded() && cfg.floors.currency !== bidCurrency) {
       log('config.warning', {
         issue: 'floors will not be enforced',
         why: 'floor currency is ' + cfg.floors.currency + ' but bids arrive in ' + bidCurrency +
-          ' and the currency module is off, so Prebid cannot compare them',
-        fix: 'set floors.currency to ' + bidCurrency + ', or enable the currency module'
+          ' and no currency conversion is active, so Prebid cannot compare them',
+        fix: 'set the floor currency to ' + bidCurrency
+      });
+    }
+
+    if (currencyConversionNeeded()) {
+      var from = cfg.currency.rates[bidCurrency];
+      if (!from || typeof from[cfg.currency.adServerCurrency] !== 'number') {
+        log('config.warning', {
+          issue: 'bids cannot be converted and will be dropped',
+          why: 'no rate is defined for ' + bidCurrency + ' → ' + cfg.currency.adServerCurrency,
+          fix: 'add that pair to currency.rates, or enable live rates'
+        });
+      }
+    }
+
+    if (cfg.adServer.mode === 'gpt' && cfg.adServer.networkCode !== '19968336' && cfg.mock.enabled) {
+      log('config.warning', {
+        issue: 'slots may render empty against your own GAM network',
+        why: 'mock CPMs are synthetic, so they only fill if network ' + cfg.adServer.networkCode +
+          ' has hb_pb line items covering the mock CPM range',
+        fix: 'check your line item setup, or switch the ad server to None to confirm bids are arriving'
       });
     }
 
@@ -491,7 +559,7 @@ window.NW.wrapper = (function () {
         })(code),
         then: {
           cpm: function () { return Math.round(between(m.cpmMin, m.cpmMax) * 100) / 100; },
-          currency: m.currency,
+          currency: cfg.currency.bidCurrency,
           netRevenue: true,
           ttl: 300,
           creativeId: function (bid) { return 'mock-' + bid.bidder + '-' + Math.floor(rand() * 1e6); },
@@ -514,7 +582,11 @@ window.NW.wrapper = (function () {
   function applyMockConfig() {
     if (cfg.mock.enabled) {
       window.pbjs.setConfig({ debugging: { enabled: true, intercept: mockRules() } });
-      log('mock.enabled', { fillRate: cfg.mock.fillRate, cpm: [cfg.mock.cpmMin, cfg.mock.cpmMax] });
+      log('mock.enabled', {
+        fillRate: cfg.mock.fillRate,
+        cpm: [cfg.mock.cpmMin, cfg.mock.cpmMax],
+        currency: cfg.currency.bidCurrency
+      });
     } else {
       // Explicitly disable: the debugging module persists to sessionStorage and
       // would otherwise survive into a run where mock demand is off.
@@ -569,6 +641,9 @@ window.NW.wrapper = (function () {
       case 'bidResponse':
         auctionRecord(p.auctionId).bids.push({
           bidder: p.bidderCode, adUnit: p.adUnitCode, cpm: p.cpm, currency: p.currency,
+          // Present when the currency module converted the bid; lets the Lab
+          // show what the bidder actually said alongside the settled value.
+          originalCpm: p.originalCpm, originalCurrency: p.originalCurrency,
           size: p.size, ttr: p.timeToRespond, dealId: p.dealId, adId: p.adId,
           mediaType: p.mediaType, creativeId: p.creativeId
         });
@@ -669,24 +744,9 @@ window.NW.wrapper = (function () {
         var targeting = site.getPageTargeting();
         Object.keys(targeting).forEach(function (k) { pubads.setTargeting(k, String(targeting[k])); });
 
-        pubads.addEventListener('slotRenderEnded', function (e) {
-          var name = slotNameByDivId(e.slot.getSlotElementId());
-          log('gpt.slotRenderEnded', {
-            slot: name, empty: e.isEmpty,
-            size: e.size ? e.size.join('x') : null,
-            lineItem: e.lineItemId, creative: e.creativeId, advertiser: e.advertiserId
-          });
-          if (name && state.slots[name]) {
-            state.slots[name].status = e.isEmpty ? 'empty' : 'rendered';
-            state.slots[name].el.setAttribute('data-nw-state', e.isEmpty ? 'empty' : 'filled');
-          }
-        });
-        pubads.addEventListener('impressionViewable', function (e) {
-          var name = slotNameByDivId(e.slot.getSlotElementId());
-          if (name && state.slots[name]) state.slots[name].viewableAt = now();
-          log('gpt.impressionViewable', { slot: name });
-        });
+        if (cfg.adServer.ppid) pubads.setPublisherProvidedId(cfg.adServer.ppid);
 
+        registerGptEvents(pubads);
         window.googletag.enableServices();
         gptReady = true;
         state.timings.gptReady = now();
@@ -707,6 +767,198 @@ window.NW.wrapper = (function () {
         log('gpt.slotDefined', { slot: slot.name, path: slot.gamPath, sizes: slot.sizes });
       });
     });
+  }
+
+  /**
+   * Capture the full GPT lifecycle for every slot.
+   *
+   * This is the data Google's Publisher Console shows — line item, creative,
+   * advertiser, yield group, fill state and the timing of each stage. Pulling
+   * it in here means one panel answers both "did Prebid bid?" and "what did
+   * GAM do with it?", which is where most header bidding investigations end up.
+   */
+  function registerGptEvents(pubads) {
+    function slotOf(e) {
+      var name = slotNameByDivId(e.slot.getSlotElementId());
+      return name ? state.slots[name] : null;
+    }
+
+    pubads.addEventListener('slotRequested', function (e) {
+      var s = slotOf(e);
+      if (s) s.gpt.requestedAt = now();
+      log('gpt.slotRequested', { slot: s && s.name, path: e.slot.getAdUnitPath() });
+    });
+
+    pubads.addEventListener('slotResponseReceived', function (e) {
+      var s = slotOf(e);
+      if (s) s.gpt.responseAt = now();
+      log('gpt.slotResponseReceived', { slot: s && s.name });
+    });
+
+    pubads.addEventListener('slotRenderEnded', function (e) {
+      var s = slotOf(e);
+      log('gpt.slotRenderEnded', {
+        slot: s && s.name,
+        empty: e.isEmpty,
+        size: e.size ? e.size.join('x') : null,
+        lineItem: e.lineItemId,
+        creative: e.creativeId,
+        advertiser: e.advertiserId,
+        campaign: e.campaignId,
+        backfill: e.isBackfill
+      });
+      if (!s) return;
+      s.gpt.renderEndedAt = now();
+      s.gpt.renderCount++;
+      // Everything slotRenderEnded carries, kept whole rather than sampled.
+      s.gpt.render = {
+        isEmpty: e.isEmpty,
+        size: e.size ? e.size.join('x') : null,
+        advertiserId: e.advertiserId,
+        campaignId: e.campaignId,
+        creativeId: e.creativeId,
+        creativeTemplateId: e.creativeTemplateId,
+        lineItemId: e.lineItemId,
+        sourceAgnosticCreativeId: e.sourceAgnosticCreativeId,
+        sourceAgnosticLineItemId: e.sourceAgnosticLineItemId,
+        isBackfill: e.isBackfill,
+        labelIds: e.labelIds,
+        yieldGroupIds: e.yieldGroupIds,
+        companyIds: e.companyIds,
+        serviceName: e.serviceName,
+        slotContentChanged: e.slotContentChanged
+      };
+      s.gpt.queryId = readQueryId(s);
+      s.status = e.isEmpty ? 'empty' : 'rendered';
+      s.el.setAttribute('data-nw-state', e.isEmpty ? 'empty' : 'filled');
+    });
+
+    pubads.addEventListener('slotOnload', function (e) {
+      var s = slotOf(e);
+      if (s) s.gpt.onloadAt = now();
+      log('gpt.slotOnload', { slot: s && s.name });
+    });
+
+    pubads.addEventListener('impressionViewable', function (e) {
+      var s = slotOf(e);
+      if (s) {
+        s.gpt.viewableAt = now();
+        s.viewableAt = now();
+      }
+      log('gpt.impressionViewable', { slot: s && s.name });
+    });
+
+    pubads.addEventListener('slotVisibilityChanged', function (e) {
+      var s = slotOf(e);
+      if (s) s.gpt.inViewPercent = e.inViewPercentage;
+    });
+  }
+
+  /**
+   * The google_query_id for a slot — the identifier GAM support asks for. GPT
+   * writes it onto the slot div, a parent, or the rendered iframe depending on
+   * version, so check all three.
+   */
+  function readQueryId(slot) {
+    try {
+      if (slot.gptSlot && typeof slot.gptSlot.getEscapedQemQueryId === 'function') {
+        var q = slot.gptSlot.getEscapedQemQueryId();
+        if (q) return q;
+      }
+    } catch (e) { /* not available in this GPT build */ }
+
+    var el = slot.el;
+    return el.getAttribute('data-google-query-id') ||
+      (el.parentElement && el.parentElement.getAttribute('data-google-query-id')) ||
+      (el.querySelector('[data-google-query-id]') &&
+        el.querySelector('[data-google-query-id]').getAttribute('data-google-query-id')) ||
+      null;
+  }
+
+  /**
+   * Snapshot of everything GPT will tell us right now, page level and per slot.
+   * Read on demand rather than cached, because targeting and response info can
+   * change between refreshes.
+   */
+  function getGptInfo() {
+    if (cfg.adServer.mode !== 'gpt') {
+      return { available: false, reason: 'Ad server mode is "none" — GPT is not loaded.' };
+    }
+    if (!window.googletag || typeof window.googletag.pubads !== 'function' || !gptReady) {
+      return { available: false, reason: 'GPT has not finished loading.' };
+    }
+
+    var pubads = window.googletag.pubads();
+    var info = {
+      available: true,
+      version: (typeof window.googletag.getVersion === 'function') ? window.googletag.getVersion() : null,
+      correlator: null,
+      initialLoadDisabled: null,
+      singleRequest: cfg.adServer.singleRequest,
+      networkCode: cfg.adServer.networkCode,
+      ppid: cfg.adServer.ppid || null,
+      pageTargeting: {},
+      slots: []
+    };
+
+    try { info.correlator = pubads.getCorrelator(); } catch (e) { /* older GPT */ }
+    try { info.initialLoadDisabled = pubads.isInitialLoadDisabled(); } catch (e) { /* older GPT */ }
+
+    try {
+      pubads.getTargetingKeys().forEach(function (k) {
+        info.pageTargeting[k] = pubads.getTargeting(k).join(', ');
+      });
+    } catch (e) { /* ignore */ }
+
+    Object.keys(state.slots).forEach(function (name) {
+      var s = state.slots[name];
+      if (!s.gptSlot) return;
+      var row = {
+        name: name,
+        divId: s.divId,
+        adUnitPath: s.gptSlot.getAdUnitPath(),
+        inventoryPath: s.inventoryPath,
+        sizes: (s.gptSlot.getSizes() || []).map(function (z) {
+          return (z && typeof z.getWidth === 'function') ? z.getWidth() + 'x' + z.getHeight() : String(z);
+        }),
+        outOfPage: null,
+        services: [],
+        targeting: {},
+        responseInformation: null,
+        queryId: s.gpt.queryId || readQueryId(s),
+        render: s.gpt.render,
+        renderCount: s.gpt.renderCount,
+        inViewPercent: s.gpt.inViewPercent,
+        timings: {
+          requested: s.gpt.requestedAt,
+          responseReceived: s.gpt.responseAt,
+          renderEnded: s.gpt.renderEndedAt,
+          onload: s.gpt.onloadAt,
+          viewable: s.gpt.viewableAt
+        }
+      };
+
+      try { row.outOfPage = s.gptSlot.getOutOfPage(); } catch (e) { /* ignore */ }
+      try {
+        row.services = (s.gptSlot.getServices() || []).map(function (svc) {
+          return typeof svc.getName === 'function' ? svc.getName() : 'service';
+        });
+      } catch (e) { /* ignore */ }
+      try {
+        s.gptSlot.getTargetingKeys().forEach(function (k) {
+          row.targeting[k] = s.gptSlot.getTargeting(k).join(', ');
+        });
+      } catch (e) { /* ignore */ }
+      try {
+        if (typeof s.gptSlot.getResponseInformation === 'function') {
+          row.responseInformation = s.gptSlot.getResponseInformation();
+        }
+      } catch (e) { /* ignore */ }
+
+      info.slots.push(row);
+    });
+
+    return info;
   }
 
   function slotNameByDivId(divId) {
@@ -788,9 +1040,16 @@ window.NW.wrapper = (function () {
   function sendToAdServer(slots, codes) {
     if (cfg.adServer.mode === 'gpt') {
       window.pbjs.que.push(function () {
-        window.pbjs.setTargetingForGPTAsync(codes);
-        captureTargeting(codes);
-        log('adserver.targetingSet', { slots: codes });
+        // A failure setting targeting must not cost the impression: log it and
+        // still release the slots, so the ad server serves without header bids
+        // rather than the page sitting blank.
+        try {
+          window.pbjs.setTargetingForGPTAsync(codes);
+          captureTargeting(codes);
+          log('adserver.targetingSet', { slots: codes });
+        } catch (e) {
+          fail('setTargetingForGPTAsync', e);
+        }
         window.googletag.cmd.push(function () {
           var gptSlots = slots.map(function (s) { return s.gptSlot; }).filter(Boolean);
           if (!gptSlots.length) return;
@@ -935,6 +1194,9 @@ window.NW.wrapper = (function () {
       slots: slots.map(function (s) { return s.name; }),
       bidders: enabledBidderCodes(),
       adServer: cfg.adServer.mode,
+      network: cfg.adServer.mode === 'gpt' ? cfg.adServer.networkCode : null,
+      currency: cfg.currency.bidCurrency +
+        (currencyConversionNeeded() ? ' → ' + cfg.currency.adServerCurrency : ''),
       mock: cfg.mock.enabled
     });
     warnAboutSilentNoOps();
@@ -971,6 +1233,9 @@ window.NW.wrapper = (function () {
   var api = {
     config: cfg,
     getState: function () { return state; },
+
+    /** Everything GPT exposes, page level and per slot. Read on demand. */
+    getGptInfo: getGptInfo,
 
     /** Register slots added to the DOM after boot (infinite feeds, SPA routes). */
     addSlots: function (names) {

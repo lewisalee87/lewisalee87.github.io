@@ -52,10 +52,21 @@ window.NW.config = (function () {
     },
 
     currency: {
-      enabled: false,
-      adServerCurrency: 'AUD',
+      // What bidders — and mock demand — respond in.
+      bidCurrency: 'USD',
+      // What the auction settles in, and therefore what hb_pb is expressed in.
+      // Prebid's currency module is engaged automatically when this differs
+      // from bidCurrency; there is no separate on/off switch to forget.
+      adServerCurrency: 'USD',
+      // Static conversion table. Supplying `rates` makes Prebid skip the
+      // network fetch entirely, so conversions are deterministic across runs.
+      rates: {
+        USD: { USD: 1, AUD: 1.52 },
+        AUD: { AUD: 1, USD: 0.66 }
+      },
       granularityMultiplier: 1,
-      defaultRates: { USD: { AUD: 1.52 }, EUR: { AUD: 1.64 } },
+      // Fetch live rates instead of using the table above.
+      useLiveRates: false,
       conversionRateFile: 'https://cdn.jsdelivr.net/gh/prebid/currency-file@1/latest.json'
     },
 
@@ -65,6 +76,21 @@ window.NW.config = (function () {
       //          directly with pbjs.renderAd. Useful for isolating wrapper
       //          behaviour from GAM line item setup.
       mode: 'gpt',
+
+      // ---- Which GAM account GPT talks to ----------------------------
+      // Network code only — no leading slash. The default is Prebid's public
+      // test network, whose ad units carry hb_pb line items. Point this at your
+      // own network to send real GPT requests to your account.
+      networkCode: '19968336',
+      // Optional path template applied to every slot, e.g.
+      // '/{network}/nestwise/{slot}' or '/{network}/{slot}'. When blank, the
+      // inventory paths in slots.js are kept with the network code swapped in.
+      adUnitPathTemplate: '',
+      // Explicit per-slot ad unit paths, keyed by slot name. Highest priority.
+      slotPaths: {},
+      // Publisher provided ID passed to GPT, if you use one.
+      ppid: '',
+
       singleRequest: true,
       collapseEmptyDivs: true,
       disableInitialLoad: true,
@@ -177,10 +203,7 @@ window.NW.config = (function () {
       delayMinMs: 40,
       delayMaxMs: 420,
       timeoutRate: 0.05,          // probability a bid exceeds bidderTimeout
-      // Bids arrive in this currency. Leave as USD unless you also enable the
-      // currency module, which is what performs the conversion to AUD.
-      currency: 'USD',
-      dealRate: 0.15,
+      dealRate: 0.15,             // mock bids respond in currency.bidCurrency
       seed: 0                     // non-zero makes the mock auction repeatable
     },
 
@@ -278,6 +301,9 @@ window.NW.config = (function () {
     if (bool('pbfloors') !== null) cfg.floors.enabled = bool('pbfloors');
     if (bool('pbs2s') !== null) cfg.s2s.enabled = bool('pbs2s');
     if (params.get('pbversion')) cfg.prebid.version = params.get('pbversion');
+    if (params.get('pbnetwork')) cfg.adServer.networkCode = params.get('pbnetwork').replace(/^\//, '');
+    if (params.get('pbcur')) cfg.currency.bidCurrency = params.get('pbcur').toUpperCase();
+    if (params.get('pbadcur')) cfg.currency.adServerCurrency = params.get('pbadcur').toUpperCase();
     if (params.get('pbgranularity')) cfg.auction.priceGranularity = params.get('pbgranularity');
     if (params.get('pbadserver')) cfg.adServer.mode = params.get('pbadserver');
     if (params.get('pbconsent')) cfg.consent.tcfMode = params.get('pbconsent');

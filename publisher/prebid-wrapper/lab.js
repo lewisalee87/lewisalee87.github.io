@@ -117,6 +117,23 @@
     return row(labelText, input, hint);
   }
 
+  /**
+   * The ad unit path a slot would request under the working config — shown as
+   * placeholder text so the effect of the network code and template is visible
+   * before you apply anything.
+   */
+  function resolvedPathFor(def) {
+    var ad = work.adServer;
+    var network = String(ad.networkCode || '').replace(/^\//, '');
+    if (ad.adUnitPathTemplate) {
+      return ad.adUnitPathTemplate
+        .replace(/\{network\}/g, network)
+        .replace(/\{slot\}/g, def.name)
+        .replace(/\{page\}/g, NW.site.pageType);
+    }
+    return network ? def.gamPath.replace(/^\/\d+/, '/' + network) : def.gamPath;
+  }
+
   /* ------------------------------------------------------------------ *
    * Panels
    * ------------------------------------------------------------------ */
@@ -151,6 +168,38 @@
     p.appendChild(toggle('adServer.gptPreAuction', 'gptPreAuction module', 'Derives GPIDs from the GAM path'));
     p.appendChild(toggle('adServer.enableLazyLoad', 'GPT native lazy load'));
 
+    p.appendChild(el('h4', { text: 'GAM account' }));
+    p.appendChild(el('p', {
+      class: 'pblab__hint',
+      text: 'Network code only, no slash. The default is Prebid\'s public test network, whose ad units ' +
+        'carry hb_pb line items. Point it at your own network to send GPT requests to your account — ' +
+        'slots will only fill if that network has matching line items.'
+    }));
+    p.appendChild(text('adServer.networkCode', 'Network code'));
+    p.appendChild(text('adServer.adUnitPathTemplate', 'Path template',
+      'Blank keeps the slots.js paths with the network swapped. Tokens: {network} {slot} {page}'));
+    p.appendChild(text('adServer.ppid', 'Publisher provided ID'));
+
+    p.appendChild(el('h4', { text: 'Per-slot ad unit paths' }));
+    p.appendChild(el('p', {
+      class: 'pblab__hint',
+      text: 'Overrides both of the above for one position. Leave blank to inherit.'
+    }));
+    NW.slots.definitions.forEach(function (def) {
+      var input = el('input', {
+        type: 'text',
+        value: (work.adServer.slotPaths && work.adServer.slotPaths[def.name]) || '',
+        placeholder: resolvedPathFor(def)
+      });
+      input.addEventListener('input', function () {
+        if (!work.adServer.slotPaths) work.adServer.slotPaths = {};
+        if (input.value) work.adServer.slotPaths[def.name] = input.value;
+        else delete work.adServer.slotPaths[def.name];
+        markDirty();
+      });
+      p.appendChild(row(def.name + (def.template ? ' (template)' : ''), input));
+    });
+
     p.appendChild(el('h4', { text: 'Loading behaviour' }));
     p.appendChild(toggle('lazyLoad.enabled', 'Wrapper lazy load', 'Auction starts as a slot nears the viewport'));
     p.appendChild(text('lazyLoad.rootMargin', 'Lazy root margin'));
@@ -160,9 +209,21 @@
     p.appendChild(toggle('refresh.requireViewable', 'Only refresh viewable slots'));
 
     p.appendChild(el('h4', { text: 'Currency' }));
-    p.appendChild(toggle('currency.enabled', 'Currency module'));
-    p.appendChild(text('currency.adServerCurrency', 'Ad server currency'));
-    p.appendChild(number('currency.granularityMultiplier', 'Granularity multiplier', null, 0.1));
+    p.appendChild(el('p', {
+      class: 'pblab__hint',
+      text: 'Prebid\'s currency module switches on by itself when these two differ, so there is no ' +
+        'separate toggle to leave in the wrong position.'
+    }));
+    p.appendChild(select('currency.bidCurrency', 'Bid currency', ['USD', 'AUD'],
+      'What bidders and mock demand respond in'));
+    p.appendChild(select('currency.adServerCurrency', 'Ad server currency', ['USD', 'AUD'],
+      'What the auction settles in, and what hb_pb carries'));
+    p.appendChild(number('currency.rates.USD.AUD', 'Rate USD → AUD', null, 0.01));
+    p.appendChild(number('currency.rates.AUD.USD', 'Rate AUD → USD', null, 0.01));
+    p.appendChild(toggle('currency.useLiveRates', 'Fetch live rates',
+      'Off uses the static rates above, so runs stay comparable'));
+    p.appendChild(number('currency.granularityMultiplier', 'Granularity multiplier',
+      'Scales price buckets when the ad server currency is not USD', 0.1));
 
     p.appendChild(el('h4', { text: 'Mock demand' }));
     p.appendChild(el('p', {
@@ -177,7 +238,6 @@
     p.appendChild(number('mock.delayMaxMs', 'Max response delay (ms)', null, 10));
     p.appendChild(number('mock.timeoutRate', 'Timeout rate (0-1)', 'Chance a bidder blows the timeout', 0.05));
     p.appendChild(number('mock.dealRate', 'Deal rate (0-1)', null, 0.05));
-    p.appendChild(text('mock.currency', 'Bid currency'));
     p.appendChild(number('mock.seed', 'Random seed', '0 = non-deterministic', 1));
 
     return p;
@@ -347,10 +407,16 @@
         a.bids.slice().sort(function (x, y) { return (y.cpm || 0) - (x.cpm || 0); }).forEach(function (b) {
           var isTop = topByUnit[b.adUnit] === b.cpm;
           var pct = Math.min(100, Math.round((b.ttr / scale) * 100));
+          // Show the pre-conversion value too when the currency module ran.
+          var cpmCell = Number(b.cpm).toFixed(2) + ' ' + esc(b.currency || '');
+          if (b.originalCurrency && b.originalCurrency !== b.currency) {
+            cpmCell += '<br><small style="color:#6f7a90">was ' +
+              Number(b.originalCpm).toFixed(2) + ' ' + esc(b.originalCurrency) + '</small>';
+          }
           html += '<tr data-winner="' + isTop + '">' +
             '<td>' + esc(b.bidder) + (b.dealId ? ' <span class="pblab__pill pblab__pill--warn">deal</span>' : '') + '</td>' +
             '<td>' + esc(String(b.adUnit).replace(/^gpt-ad-/, '')) + '</td>' +
-            '<td class="pblab__num">' + Number(b.cpm).toFixed(2) + ' ' + esc(b.currency || '') + '</td>' +
+            '<td class="pblab__num">' + cpmCell + '</td>' +
             '<td class="pblab__num">' + (b.ttr == null ? '' : b.ttr) + '</td>' +
             '<td><div class="pblab__bar"><i style="left:0;width:' + pct + '%" data-win="' + isTop + '"></i></div></td>' +
             '</tr>';
@@ -387,6 +453,115 @@
         html += '<p class="pblab__hint" style="color:#ff8f8f">' + esc(e.where) + ': ' + esc(e.message) + '</p>';
       });
     }
+
+    panel.innerHTML = html;
+  }
+
+  function panelGpt() {
+    return el('div', { class: 'pblab__panel', 'data-panel': 'gpt' });
+  }
+
+  function kvList(obj, emptyText) {
+    var keys = Object.keys(obj || {}).filter(function (k) {
+      return obj[k] !== null && obj[k] !== undefined && obj[k] !== '';
+    });
+    if (!keys.length) return '<p class="pblab__hint">' + esc(emptyText || 'None') + '</p>';
+    return '<dl class="pblab__kv">' + keys.map(function (k) {
+      return '<dt>' + esc(k) + '</dt><dd>' + esc(fmt(obj[k])) + '</dd>';
+    }).join('') + '</dl>';
+  }
+
+  /**
+   * The GPT tab: everything Google's Publisher Console would show, in the same
+   * panel as the Prebid auction data so a blank slot can be diagnosed without
+   * switching tools.
+   */
+  function renderGptPanel(panel) {
+    var info = wrapper.getGptInfo();
+
+    if (!info.available) {
+      panel.innerHTML = '<div class="pblab__note">' + esc(info.reason) +
+        '</div><p class="pblab__hint">Set the ad server to Google Ad Manager in the Setup tab to ' +
+        'populate this view.</p>';
+      return;
+    }
+
+    var html = '<h4>Page</h4>';
+    html += kvList({
+      'GPT version': info.version,
+      'Network code': info.networkCode,
+      'Correlator': info.correlator,
+      'Single request (SRA)': info.singleRequest,
+      'Initial load disabled': info.initialLoadDisabled,
+      'PPID': info.ppid,
+      'Slots defined': info.slots.length
+    });
+
+    html += '<h4>Page-level targeting</h4>';
+    html += kvList(info.pageTargeting, 'No page-level key-values set.');
+
+    info.slots.forEach(function (s) {
+      var r = s.render;
+      var pill = !r
+        ? '<span class="pblab__pill pblab__pill--idle">no render yet</span>'
+        : (r.isEmpty
+          ? '<span class="pblab__pill pblab__pill--warn">empty</span>'
+          : '<span class="pblab__pill pblab__pill--ok">filled ' + esc(r.size || '') + '</span>');
+
+      html += '<h4>' + esc(s.name) + ' ' + pill + '</h4>';
+
+      html += kvList({
+        'Div id': s.divId,
+        'Ad unit path': s.adUnitPath,
+        'Inventory path': s.inventoryPath !== s.adUnitPath ? s.inventoryPath : null,
+        'Sizes': s.sizes.join(', '),
+        'Out of page': s.outOfPage,
+        'Services': s.services.join(', '),
+        'Google query id': s.queryId,
+        'Renders': s.renderCount,
+        'In view': s.inViewPercent === null ? null : s.inViewPercent + '%'
+      });
+
+      // Timings, relative to wrapper init.
+      var t = s.timings;
+      if (t.requested != null || t.renderEnded != null) {
+        html += '<p class="pblab__hint" style="margin:6px 0 2px">Timeline (ms from wrapper init)</p>';
+        html += kvList({
+          'Requested': t.requested,
+          'Response received': t.responseReceived,
+          'Render ended': t.renderEnded,
+          'Creative onload': t.onload,
+          'Viewable': t.viewable
+        }, 'No GPT events yet.');
+      }
+
+      if (r) {
+        html += '<p class="pblab__hint" style="margin:6px 0 2px">Delivery</p>';
+        html += kvList({
+          'Line item ID': r.lineItemId,
+          'Creative ID': r.creativeId,
+          'Creative template ID': r.creativeTemplateId,
+          'Advertiser ID': r.advertiserId,
+          'Campaign ID': r.campaignId,
+          'Source agnostic line item': r.sourceAgnosticLineItemId,
+          'Source agnostic creative': r.sourceAgnosticCreativeId,
+          'Backfill': r.isBackfill,
+          'Label IDs': r.labelIds,
+          'Yield group IDs': r.yieldGroupIds,
+          'Company IDs': r.companyIds,
+          'Service': r.serviceName,
+          'Content changed': r.slotContentChanged
+        }, 'GAM returned no delivery details.');
+      }
+
+      if (s.responseInformation) {
+        html += '<p class="pblab__hint" style="margin:6px 0 2px">getResponseInformation()</p>';
+        html += kvList(s.responseInformation);
+      }
+
+      html += '<p class="pblab__hint" style="margin:6px 0 2px">Slot targeting</p>';
+      html += kvList(s.targeting, 'No slot-level key-values — Prebid sets these at ad server hand-off.');
+    });
 
     panel.innerHTML = html;
   }
@@ -497,6 +672,7 @@
 
   var TABS = [
     ['auction', 'Auction'],
+    ['gpt', 'GPT'],
     ['setup', 'Setup'],
     ['bidders', 'Bidders'],
     ['privacy', 'Privacy & IDs'],
@@ -524,6 +700,7 @@
 
   function build() {
     panels.auction = panelAuction();
+    panels.gpt = panelGpt();
     panels.setup = panelSetup();
     panels.bidders = panelBidders();
     panels.privacy = panelPrivacy();
@@ -642,6 +819,7 @@
 
     if (root.getAttribute('data-open') !== 'true') return;
     if (panels.auction.getAttribute('data-active') === 'true') renderAuctionPanel(panels.auction);
+    if (panels.gpt.getAttribute('data-active') === 'true') renderGptPanel(panels.gpt);
     if (panels.log.getAttribute('data-active') === 'true') renderLog(panels.log);
   }
 

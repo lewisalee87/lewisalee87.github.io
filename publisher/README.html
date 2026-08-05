@@ -64,6 +64,85 @@
 </ul>
 <p>Open the Lab with the floating button, the “Prebid Lab” nav button, or <code>Ctrl+Shift+P</code>.</p>
 
+<h2>The Lab’s tabs</h2>
+<table>
+  <tr><th>Tab</th><th>Shows</th></tr>
+  <tr><td>Auction</td><td>Slot states, per-auction bid waterfall with timing bars, the targeting handed to the ad server, and any config warnings.</td></tr>
+  <tr><td>GPT</td><td>Everything Google’s Publisher Console would show — see below.</td></tr>
+  <tr><td>Setup</td><td>Prebid version, auction settings, ad server and GAM account, loading behaviour, currency, mock demand.</td></tr>
+  <tr><td>Bidders</td><td>Per-bidder enablement and params, plus Prebid Server routing.</td></tr>
+  <tr><td>Privacy &amp; IDs</td><td>Consent, user ID modules, price floors, schain, first-party data.</td></tr>
+  <tr><td>Log</td><td>Every wrapper and Prebid event, timestamped from page init.</td></tr>
+  <tr><td>JSON</td><td>The raw config, a share URL, and diagnostics.</td></tr>
+</table>
+
+<h2>Sending GPT to your own GAM account</h2>
+<p>
+  Setup → <strong>GAM account</strong>. Change the <strong>network code</strong> and every slot’s ad unit
+  path is remapped to your network, keeping the inventory structure declared in <code>slots.js</code>
+  — <code>/19968336/header-bid-tag-1</code> becomes <code>/&lt;yours&gt;/header-bid-tag-1</code>.
+</p>
+<p>If your inventory is named differently, two more controls take over:</p>
+<ul>
+  <li><strong>Path template</strong> — applied to every slot, with <code>{network}</code>,
+    <code>{slot}</code> and <code>{page}</code> substituted. For example
+    <code>/{network}/nestwise/{page}/{slot}</code>.</li>
+  <li><strong>Per-slot ad unit paths</strong> — an explicit path for one position, overriding both.
+    The placeholder shows what that slot would request otherwise.</li>
+</ul>
+<p>
+  A <strong>publisher provided ID</strong> field is there too; it is passed to GPT via
+  <code>setPublisherProvidedId</code> before services are enabled.
+</p>
+<div class="callout">
+  Pointing at your own network means Prebid’s test line items no longer apply. Slots will only fill if
+  that network has <code>hb_pb</code> line items covering the CPMs being bid — the Lab warns about this
+  when you move off the test network with mock demand on.
+</div>
+
+<h2>Bid currency: USD or AUD</h2>
+<p>Setup → <strong>Currency</strong> has two selectors:</p>
+<ul>
+  <li><strong>Bid currency</strong> — what bidders, and mock demand, respond in.</li>
+  <li><strong>Ad server currency</strong> — what the auction settles in, and therefore what
+    <code>hb_pb</code> carries into GAM.</li>
+</ul>
+<p>
+  Prebid’s currency module engages by itself when the two differ, so there is no separate toggle to
+  leave in the wrong position. Conversion uses a static rate table (editable in the same section),
+  which means Prebid skips its rate-file fetch and conversions stay identical run to run — switch on
+  <em>Fetch live rates</em> if you want the real published rates instead.
+</p>
+<p>
+  When a bid has been converted, the Auction tab shows both values: the settled CPM, and underneath it
+  what the bidder actually said. Set bids to AUD with the ad server on USD and you can watch a
+  <code>5.04 AUD</code> bid become <code>3.33 USD</code> before it reaches the price bucket.
+</p>
+
+<h2>The GPT tab</h2>
+<p>
+  Everything GPT exposes, in the same panel as the Prebid data, so a blank slot can be diagnosed
+  without opening Google’s Publisher Console separately.
+</p>
+<ul>
+  <li><strong>Page</strong> — GPT version, network code, correlator, SRA, whether initial load is
+    disabled, PPID, slot count, and page-level key-values.</li>
+  <li><strong>Per slot</strong> — div id, requested ad unit path (and the original inventory path when
+    they differ), configured sizes, out-of-page, services, the
+    <strong>google query id</strong> GAM support asks for, render count and in-view percentage.</li>
+  <li><strong>Timeline</strong> — milliseconds from wrapper init to slot requested, response received,
+    render ended, creative onload and viewable.</li>
+  <li><strong>Delivery</strong> — line item, creative, advertiser, campaign, creative template,
+    source-agnostic line item and creative, backfill flag, label IDs, yield group IDs, company IDs.</li>
+  <li><strong>Slot targeting</strong> — the key-values on the slot itself, including the
+    <code>hb_*</code> keys Prebid set at hand-off.</li>
+</ul>
+<p>
+  Reading the delivery block against the Auction tab answers the usual question directly: a filled slot
+  with a line item ID that is not your Prebid line item means header bidding lost to direct demand,
+  while an empty slot with bids present means no line item matched the <code>hb_pb</code> value.
+</p>
+
 <h2>Files</h2>
 <table>
   <tr><th>Path</th><th>What it does</th></tr>
@@ -113,6 +192,9 @@
   <tr><td>?pbmock=0</td><td>Disable mock demand and call the real bidder endpoints.</td></tr>
   <tr><td>?pbadserver=none</td><td>Skip GAM entirely; render the winning bid directly.</td></tr>
   <tr><td>?pbversion=9.53.5</td><td>Load a different Prebid.js version from jsDelivr.</td></tr>
+  <tr><td>?pbnetwork=1234567</td><td>Send GPT requests to this GAM network code.</td></tr>
+  <tr><td>?pbcur=AUD</td><td>Currency bids respond in.</td></tr>
+  <tr><td>?pbadcur=USD</td><td>Currency the ad server settles in; conversion turns on when it differs from <code>pbcur</code>.</td></tr>
   <tr><td>?pbbidders=appnexus,ix</td><td>Enable only these bidders.</td></tr>
   <tr><td>?pbgranularity=high</td><td>low · medium · high · auto · dense · custom</td></tr>
   <tr><td>?pblazy=0</td><td>Request every slot up front instead of on scroll.</td></tr>
@@ -134,6 +216,8 @@
   <tr><td>Consent impact</td><td>Set TCF to static, then edit the consent string. Bidders that need consent drop out of the waterfall.</td></tr>
   <tr><td>Floors</td><td>Enable floors and raise the default above your mock CPM range — bids start appearing as <code>bidRejected</code> in the log. Keep <code>floors.currency</code> equal to the bid currency unless the currency module is on.</td></tr>
   <tr><td>Version upgrades</td><td>Run the same <code>?pbcfg=</code> against two <code>?pbversion=</code> values.</td></tr>
+  <tr><td>Currency conversion</td><td><code>?pbcur=AUD&amp;pbadcur=USD</code> — the Auction tab shows each bid before and after conversion, and <code>hb_pb</code> lands in the ad server currency.</td></tr>
+  <tr><td>Your own GAM inventory</td><td>Set the network code in Setup, then read the GPT tab: requested path, line item and creative IDs tell you whether your line items matched.</td></tr>
   <tr><td>Incremental auctions</td><td>On search, press “Load more” and watch a fresh auction run for only the new in-feed slots.</td></tr>
 </table>
 
@@ -157,8 +241,9 @@
 <ol>
   <li><strong>Bidder params</strong> — replace the defaults in <code>bidders.js</code> with your own IDs, or
     override them per-bidder in the Lab and share the resulting config URL.</li>
-  <li><strong>GAM paths</strong> — change <code>GAM_NETWORK</code> and each <code>gamPath</code> in
-    <code>slots.js</code> to your network code and ad unit paths.</li>
+  <li><strong>GAM paths</strong> — set the network code in the Lab’s GAM account section (no code edit
+    needed), or change <code>GAM_NETWORK</code> and each <code>gamPath</code> in <code>slots.js</code>
+    if you want new defaults baked in.</li>
   <li><strong>Line items</strong> — GAM needs Prebid price-priority line items keyed on <code>hb_pb</code>
     at the granularity you configured, each serving the Prebid universal creative. Without them a bid
     can win the Prebid auction and still never render.</li>
