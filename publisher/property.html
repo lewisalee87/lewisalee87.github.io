@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Property details — Nestwise</title>
+<meta name="description" content="Property detail page with rail, in-article and outstream video slots.">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="prebid-wrapper/lab.css">
+<script>
+  window.googletag = window.googletag || { cmd: [] };
+  window.pbjs = window.pbjs || { que: [] };
+</script>
+</head>
+
+<body data-nw-page="property">
+
+<header class="nw-masthead">
+  <div class="nw-masthead__inner">
+    <a class="nw-logo" href="index.html"><span class="nw-logo__mark">◆</span>Nestwise</a>
+    <nav class="nw-nav">
+      <a href="search.html?channel=buy">Buy</a>
+      <a href="search.html?channel=rent">Rent</a>
+      <a href="search.html?channel=buy&amp;type=land">New homes</a>
+      <a href="search.html?channel=buy">Sold</a>
+      <a href="search.html?channel=buy">Home loans</a>
+    </nav>
+    <div class="nw-masthead__actions">
+      <button class="nw-btn" type="button" data-nw-lab-open>Prebid Lab</button>
+      <button class="nw-btn nw-btn--primary" type="button">Sign in</button>
+    </div>
+  </div>
+</header>
+
+<div class="nw-ad nw-ad--leaderboard nw-ad--leaderboard-top">
+  <div class="nw-ad__slot" id="gpt-ad-leaderboard-top" data-nw-slot="leaderboard-top">970x250 / 728x90 / 320x50</div>
+</div>
+
+<main class="nw-wrap">
+  <div class="nw-layout">
+    <div>
+      <div class="nw-gallery" id="nw-gallery" style="margin-top:24px;"></div>
+
+      <h1 class="nw-detail__price" id="nw-price">—</h1>
+      <p class="nw-detail__addr" id="nw-address">—</p>
+      <div class="nw-detail__specs" id="nw-specs"></div>
+
+      <div class="nw-prose">
+        <h2>About this property</h2>
+        <p id="nw-blurb"></p>
+        <p>
+          The floorplan works hard without feeling cramped: living zones sit to the north, service areas
+          to the south, and storage is genuinely usable rather than notional. Anyone who has renovated a
+          home of this era will recognise how much of the expensive, invisible work has already been done.
+        </p>
+
+        <!-- Slot: in-article MREC, lazy loaded, sits mid-content -->
+        <div class="nw-ad nw-ad--mrec">
+          <div class="nw-ad__slot" id="gpt-ad-mrec-in-article" data-nw-slot="mrec-in-article">300x250</div>
+        </div>
+
+        <p>
+          Inspection times are published on the listing each Wednesday. Contact the agent directly for a
+          private appointment, a copy of the contract, or the strata report where applicable.
+        </p>
+        <p><strong>Next inspection:</strong> <span id="nw-inspect"></span></p>
+      </div>
+
+      <div class="nw-section-head">
+        <h2>Property video</h2>
+      </div>
+      <!-- Slot: outstream video, lazy loaded. Exercises the video mediaType
+           path through the wrapper without needing a real player on the page. -->
+      <div class="nw-ad nw-ad--outstream">
+        <div class="nw-ad__slot" id="gpt-ad-outstream-video" data-nw-slot="outstream-video">Outstream 640x360</div>
+      </div>
+
+      <div class="nw-section-head">
+        <h2>Similar properties</h2>
+        <a href="search.html?channel=buy">See more</a>
+      </div>
+      <div class="nw-grid" id="nw-similar"></div>
+    </div>
+
+    <aside class="nw-rail">
+      <div class="nw-agent">
+        <div class="nw-agent__avatar" id="nw-agent-avatar">–</div>
+        <div>
+          <strong id="nw-agent-name">—</strong><br>
+          <small id="nw-agent-agency" style="color:var(--nw-ink-3)">—</small>
+        </div>
+        <button class="nw-btn nw-btn--primary" type="button">Enquire about this property</button>
+        <button class="nw-btn" type="button">Get a home loan estimate</button>
+      </div>
+
+      <div class="nw-ad nw-ad--mrec">
+        <div class="nw-ad__slot" id="gpt-ad-mrec-rail-1" data-nw-slot="mrec-rail-1">300x250</div>
+      </div>
+      <div class="nw-ad nw-ad--halfpage">
+        <div class="nw-ad__slot" id="gpt-ad-halfpage-rail-2" data-nw-slot="halfpage-rail-2">300x600</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div class="nw-ad nw-ad--leaderboard">
+  <div class="nw-ad__slot" id="gpt-ad-leaderboard-bottom" data-nw-slot="leaderboard-bottom">728x90 / 320x50</div>
+</div>
+
+<footer class="nw-footer">
+  <div class="nw-wrap">
+    <p class="nw-footer__legal" style="border:0;margin:0;padding:0;">
+      Nestwise is a fictional property portal built as a test harness for a custom Prebid.js wrapper.
+      <a href="README.html">Wrapper documentation</a>.
+    </p>
+  </div>
+</footer>
+
+<script src="assets/js/listings.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="prebid-wrapper/bidders.js"></script>
+<script src="prebid-wrapper/slots.js"></script>
+<script src="prebid-wrapper/config.js"></script>
+<script src="prebid-wrapper/wrapper.js"></script>
+<script src="prebid-wrapper/lab.js"></script>
+</body>
+</html>

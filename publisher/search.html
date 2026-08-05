@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Property search results — Nestwise</title>
+<meta name="description" content="Search results page with in-feed ad slots, used to exercise lazy loading and incremental auctions in the Prebid wrapper.">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="prebid-wrapper/lab.css">
+<script>
+  window.googletag = window.googletag || { cmd: [] };
+  window.pbjs = window.pbjs || { que: [] };
+</script>
+</head>
+
+<body data-nw-page="search">
+
+<header class="nw-masthead">
+  <div class="nw-masthead__inner">
+    <a class="nw-logo" href="index.html"><span class="nw-logo__mark">◆</span>Nestwise</a>
+    <nav class="nw-nav">
+      <a href="search.html?channel=buy" aria-current="page">Buy</a>
+      <a href="search.html?channel=rent">Rent</a>
+      <a href="search.html?channel=buy&amp;type=land">New homes</a>
+      <a href="search.html?channel=buy">Sold</a>
+      <a href="search.html?channel=buy">Home loans</a>
+    </nav>
+    <div class="nw-masthead__actions">
+      <button class="nw-btn" type="button" data-nw-lab-open>Prebid Lab</button>
+      <button class="nw-btn nw-btn--primary" type="button">Sign in</button>
+    </div>
+  </div>
+</header>
+
+<div class="nw-ad nw-ad--leaderboard nw-ad--leaderboard-top">
+  <div class="nw-ad__slot" id="gpt-ad-leaderboard-top" data-nw-slot="leaderboard-top">970x250 / 728x90 / 320x50</div>
+</div>
+
+<div style="background:#fff;border-bottom:1px solid var(--nw-line);padding:16px 0;">
+  <div class="nw-wrap">
+    <form class="nw-searchbar" data-nw-searchbar style="box-shadow:none;border:1px solid var(--nw-line);max-width:none;">
+      <input type="search" name="q" placeholder="Search suburb, postcode or state" aria-label="Search location">
+      <select name="channel" aria-label="Buy or rent">
+        <option value="buy">Buy</option>
+        <option value="rent">Rent</option>
+      </select>
+      <select name="type" aria-label="Property type">
+        <option value="">All types</option>
+        <option value="house">House</option>
+        <option value="apartment">Apartment</option>
+        <option value="townhouse">Townhouse</option>
+        <option value="land">Land</option>
+      </select>
+      <button class="nw-btn nw-btn--primary" type="submit">Search</button>
+    </form>
+  </div>
+</div>
+
+<main class="nw-wrap">
+  <div class="nw-layout">
+    <div>
+      <div class="nw-section-head">
+        <h2 id="nw-results-heading">Properties</h2>
+        <a href="index.html">Back to home</a>
+      </div>
+
+      <!-- Cards and in-feed ad slots are rendered here by site.js. In-feed
+           slots appear after every third card and are named infeed-1..n. -->
+      <div class="nw-feed" id="nw-results"></div>
+
+      <p style="text-align:center;margin:28px 0;">
+        <button class="nw-btn" type="button" id="nw-load-more">Load more results</button>
+      </p>
+    </div>
+
+    <aside class="nw-rail">
+      <div class="nw-ad nw-ad--mrec">
+        <div class="nw-ad__slot" id="gpt-ad-mrec-rail-1" data-nw-slot="mrec-rail-1">300x250</div>
+      </div>
+      <div class="nw-ad nw-ad--halfpage">
+        <div class="nw-ad__slot" id="gpt-ad-halfpage-rail-2" data-nw-slot="halfpage-rail-2">300x600</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div class="nw-ad nw-ad--leaderboard">
+  <div class="nw-ad__slot" id="gpt-ad-leaderboard-bottom" data-nw-slot="leaderboard-bottom">728x90 / 320x50</div>
+</div>
+
+<footer class="nw-footer">
+  <div class="nw-wrap">
+    <p class="nw-footer__legal" style="border:0;margin:0;padding:0;">
+      Nestwise is a fictional property portal built as a test harness for a custom Prebid.js wrapper.
+      <a href="README.html">Wrapper documentation</a>.
+    </p>
+  </div>
+</footer>
+
+<script src="assets/js/listings.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="prebid-wrapper/bidders.js"></script>
+<script src="prebid-wrapper/slots.js"></script>
+<script src="prebid-wrapper/config.js"></script>
+<script src="prebid-wrapper/wrapper.js"></script>
+<script src="prebid-wrapper/lab.js"></script>
+</body>
+</html>
