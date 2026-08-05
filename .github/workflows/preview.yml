@@ -1,0 +1,170 @@
+name: Branch preview
+
+# Publishes a browsable copy of a working branch to
+#   https://lewisalee87.github.io/preview/<branch-slug>/publisher/
+# so changes can be tested on a real device before they reach the live site.
+#
+# GitHub Pages only ever serves one branch, so previews have to live somewhere
+# inside it. This workflow copies the branch's site into preview/<slug>/ on
+# main and pushes that. It never touches the live publisher/ directory — the
+# only way a change reaches the live site is by merging the pull request.
+#
+# The trigger is `push` rather than `pull_request` on purpose: for pull_request
+# events GitHub runs the workflow file from the base branch, so a new preview
+# workflow could not test itself. On push it runs from the branch being pushed.
+
+on:
+  push:
+    branches:
+      - 'claude/**'
+      - 'preview/**'
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      remove_slug:
+        description: 'Preview slug to delete (leave blank to publish the current branch)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+# Previews are committed to main, so let one run finish before the next starts.
+concurrency:
+  group: branch-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide what to do
+        id: plan
+        run: |
+          set -euo pipefail
+          case "${{ github.event_name }}" in
+            push)
+              ref="${{ github.ref_name }}"
+              echo "action=publish" >> "$GITHUB_OUTPUT"
+              ;;
+            pull_request)
+              ref="${{ github.event.pull_request.head.ref }}"
+              echo "action=remove" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              if [ -n "${{ github.event.inputs.remove_slug }}" ]; then
+                ref="${{ github.event.inputs.remove_slug }}"
+                echo "action=remove" >> "$GITHUB_OUTPUT"
+              else
+                ref="${{ github.ref_name }}"
+                echo "action=publish" >> "$GITHUB_OUTPUT"
+              fi
+              ;;
+          esac
+          # Branch names contain slashes; directory names should not.
+          slug=$(printf '%s' "$ref" | tr '/' '-' | tr -cd '[:alnum:]._-')
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
+          echo "Branch '$ref' -> preview slug '$slug'"
+
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Copy the branch's site into preview/
+        if: steps.plan.outputs.action == 'publish'
+        run: |
+          set -euo pipefail
+          slug="${{ steps.plan.outputs.slug }}"
+          git fetch origin "+${{ github.ref }}:refs/remotes/origin/${{ steps.plan.outputs.ref }}"
+
+          rm -rf "preview/$slug"
+          mkdir -p "preview/$slug"
+
+          # Only the site itself. Copying the whole tree would nest preview/
+          # inside itself on every run.
+          src="origin/${{ steps.plan.outputs.ref }}"
+          paths=(publisher)
+          # The Lab's Ad Inspector button loads this from one level above
+          # publisher/, so bring it along when the branch has it.
+          inspector="Ad Inspector Ad Unit 071125.js"
+          if git cat-file -e "$src:$inspector" 2>/dev/null; then
+            paths+=("$inspector")
+          else
+            echo "No Ad Inspector file on this branch; skipping it."
+          fi
+
+          git archive "$src" "${paths[@]}" | tar -x -C "preview/$slug"
+          printf '%s\n' "${{ github.sha }}" > "preview/$slug/COMMIT"
+
+      - name: Remove a preview
+        if: steps.plan.outputs.action == 'remove'
+        run: |
+          set -euo pipefail
+          rm -rf "preview/${{ steps.plan.outputs.slug }}"
+
+      - name: Rebuild the preview index
+        run: |
+          set -euo pipefail
+          mkdir -p preview
+          {
+            echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+            echo '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            echo '<title>Branch previews</title>'
+            echo '<style>body{font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;'
+            echo 'max-width:44rem;margin:3rem auto;padding:0 1rem;color:#1a1a1a}'
+            echo 'a{color:#0a5cff}li{margin:.6rem 0}code{background:#f2f3f5;padding:1px 5px;border-radius:3px}'
+            echo '</style></head><body>'
+            echo '<h1>Branch previews</h1>'
+            echo '<p>Unmerged working branches, published for testing. These are not the live site —'
+            echo 'the live one is at <a href="/publisher/">/publisher/</a>.</p><ul>'
+            found=0
+            for d in preview/*/; do
+              name=$(basename "$d")
+              [ -d "$d/publisher" ] || continue
+              found=1
+              sha=$(cat "$d/COMMIT" 2>/dev/null | cut -c1-7)
+              echo "<li><a href=\"/preview/$name/publisher/\">$name</a> &mdash; <code>$sha</code></li>"
+            done
+            [ "$found" = "1" ] || echo '<li><em>No previews right now.</em></li>'
+            echo '</ul></body></html>'
+          } > preview/index.html
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add preview
+          if git diff --cached --quiet; then
+            echo "Preview already up to date; nothing to push."
+            exit 0
+          fi
+          git commit -m "Preview: ${{ steps.plan.outputs.action }} ${{ steps.plan.outputs.slug }}
+
+          Automated preview build from ${{ github.sha }}.
+          Live site under publisher/ is untouched."
+          # Another preview run may have landed while this one was working.
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            echo "Push rejected, rebasing on main (attempt $attempt)"
+            git fetch origin main
+            git rebase origin/main
+          done
+          echo "Could not push preview after 3 attempts" >&2
+          exit 1
+
+      - name: Summary
+        if: steps.plan.outputs.action == 'publish'
+        run: |
+          {
+            echo "### Preview published"
+            echo ""
+            echo "https://lewisalee87.github.io/preview/${{ steps.plan.outputs.slug }}/publisher/"
+            echo ""
+            echo "Pages takes a minute or so to rebuild. The live site is unchanged."
+          } >> "$GITHUB_STEP_SUMMARY"

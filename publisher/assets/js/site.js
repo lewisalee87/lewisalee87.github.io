@@ -286,6 +286,22 @@ window.NW.site = (function () {
     });
   }
 
+  /**
+   * Flag preview builds. The CI workflow publishes working branches under
+   * /preview/<slug>/, and those look identical to production otherwise — which
+   * is exactly how someone ends up testing the wrong build.
+   */
+  function initPreviewBanner() {
+    var m = /\/preview\/([^/]+)\//.exec(window.location.pathname);
+    if (!m) return;
+    var bar = document.createElement('div');
+    bar.className = 'nw-preview';
+    bar.innerHTML = '<b>PREVIEW</b><span>' + esc(decodeURIComponent(m[1])) + '</span>' +
+      '<a href="/publisher/">go to live site</a>';
+    document.body.appendChild(bar);
+  }
+
+  initPreviewBanner();
   initSearchBar();
   if (pageType === 'home') initHome();
   if (pageType === 'search') initSearch();
