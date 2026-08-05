@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout — Solina</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#6b1029">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Fonts load without blocking render or scripts: a slow CDN must never stall the shop -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&amp;family=Jost:wght@200;300;400&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&amp;family=Jost:wght@200;300;400&amp;display=swap" media="print" onload="this.media='all';this.onload=null">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&amp;family=Jost:wght@200;300;400&amp;display=swap"></noscript>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div data-chrome="header"></div>
+
+<main>
+  <section class="section" style="padding-top:clamp(2rem,4vw,3.5rem)">
+    <div class="wrap">
+
+      <div data-checkout hidden>
+        <p class="steps">
+          <span><a href="cart.html">Cart</a></span>
+          <span class="is-current">Details &amp; payment</span>
+          <span>Confirmation</span>
+        </p>
+
+        <div class="checkout-layout">
+          <form novalidate data-checkout-form>
+            <div class="demo-note">
+              <strong>Demonstration checkout.</strong> No payment is processed and no card details
+              leave this page. Use any 16-digit number, e.g. 4242 4242 4242 4242.
+            </div>
+
+            <fieldset>
+              <legend>Contact</legend>
+              <div class="field">
+                <label for="email">Email address</label>
+                <input type="email" id="email" name="email" autocomplete="email" placeholder="you@example.com" required>
+                <span class="field__error">Enter a valid email address.</span>
+              </div>
+              <div class="field">
+                <label for="phone">Phone (for delivery updates)</label>
+                <input type="tel" id="phone" name="phone" autocomplete="tel" placeholder="07700 900000">
+                <span class="field__error">Enter a valid phone number.</span>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Delivery address</legend>
+              <div class="field-row">
+                <div class="field">
+                  <label for="firstName">First name</label>
+                  <input type="text" id="firstName" name="firstName" autocomplete="given-name" required>
+                  <span class="field__error">Required.</span>
+                </div>
+                <div class="field">
+                  <label for="lastName">Last name</label>
+                  <input type="text" id="lastName" name="lastName" autocomplete="family-name" required>
+                  <span class="field__error">Required.</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="address1">Address</label>
+                <input type="text" id="address1" name="address1" autocomplete="address-line1" required>
+                <span class="field__error">Required.</span>
+              </div>
+              <div class="field">
+                <label for="address2">Apartment, suite etc. (optional)</label>
+                <input type="text" id="address2" name="address2" autocomplete="address-line2">
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="city">Town or city</label>
+                  <input type="text" id="city" name="city" autocomplete="address-level2" required>
+                  <span class="field__error">Required.</span>
+                </div>
+                <div class="field">
+                  <label for="postcode">Postcode</label>
+                  <input type="text" id="postcode" name="postcode" autocomplete="postal-code" required>
+                  <span class="field__error">Enter a valid UK postcode.</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="country">Country</label>
+                <span class="select-wrap" style="width:100%">
+                  <select id="country" name="country" style="width:100%">
+                    <option>United Kingdom</option>
+                    <option>Ireland</option>
+                    <option>France</option>
+                    <option>Germany</option>
+                    <option>Netherlands</option>
+                    <option>Spain</option>
+                  </select>
+                </span>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Delivery method</legend>
+              <div data-shipping-options></div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Payment</legend>
+              <div class="field">
+                <label for="cardName">Name on card</label>
+                <input type="text" id="cardName" name="cardName" autocomplete="cc-name" required>
+                <span class="field__error">Required.</span>
+              </div>
+              <div class="field">
+                <label for="cardNumber">Card number</label>
+                <input type="text" id="cardNumber" name="cardNumber" inputmode="numeric"
+                       autocomplete="cc-number" placeholder="4242 4242 4242 4242" maxlength="19" required>
+                <span class="field__error">Enter a 16-digit card number.</span>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="cardExpiry">Expiry (MM/YY)</label>
+                  <input type="text" id="cardExpiry" name="cardExpiry" inputmode="numeric"
+                         autocomplete="cc-exp" placeholder="09/28" maxlength="5" required>
+                  <span class="field__error">Enter a valid future expiry date.</span>
+                </div>
+                <div class="field">
+                  <label for="cardCvc">Security code</label>
+                  <input type="text" id="cardCvc" name="cardCvc" inputmode="numeric"
+                         autocomplete="cc-csc" placeholder="123" maxlength="4" required>
+                  <span class="field__error">3 or 4 digits.</span>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Gift note (optional)</legend>
+              <div class="field">
+                <label for="giftNote">We'll write it by hand on a bloom card</label>
+                <textarea id="giftNote" name="giftNote" rows="3" placeholder="Happy birthday — brighten your day."></textarea>
+              </div>
+            </fieldset>
+
+            <button class="btn btn--block" type="submit" data-place-order>Place order · <span data-submit-total></span></button>
+            <p style="font-size:.72rem;color:var(--ink-soft);text-align:center;margin:1rem 0 0">
+              By placing your order you agree to our terms. 30-day returns on unworn items.</p>
+          </form>
+
+          <aside class="panel panel--sticky">
+            <h2 class="panel__title">Order summary</h2>
+            <div data-summary-lines></div>
+            <div class="totals" data-summary-totals style="margin-top:1.2rem"></div>
+          </aside>
+        </div>
+      </div>
+
+      <div class="empty" data-checkout-empty hidden>
+        <div data-empty-mark></div>
+        <h2 style="font-size:1.8rem;margin-bottom:.5rem">There's nothing to check out</h2>
+        <p>Your cart is empty — add a pair and come back.</p>
+        <a class="btn" href="shop.html" style="margin-top:1rem">Shop grip socks</a>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<div data-chrome="footer"></div>
+
+<script src="assets/js/art.js"></script>
+<script src="assets/js/products.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/checkout.js"></script>
+</body>
+</html>

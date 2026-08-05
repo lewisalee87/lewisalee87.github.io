@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your cart — Solina</title>
+<meta name="description" content="Review your Solina cart before checkout.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#6b1029">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Fonts load without blocking render or scripts: a slow CDN must never stall the shop -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&amp;family=Jost:wght@200;300;400&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&amp;family=Jost:wght@200;300;400&amp;display=swap" media="print" onload="this.media='all';this.onload=null">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&amp;family=Jost:wght@200;300;400&amp;display=swap"></noscript>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div data-chrome="header"></div>
+
+<main>
+  <section class="page-head">
+    <div class="wrap">
+      <p class="breadcrumb"><a href="index.html">Home</a> / <span>Cart</span></p>
+      <h1 style="font-size:clamp(2.2rem,4.5vw,3.4rem)">Your cart</h1>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="cart-layout" data-cart-layout hidden>
+        <div>
+          <div data-cart-lines></div>
+          <p style="margin-top:2rem"><a class="link-underline" href="shop.html">Continue shopping</a></p>
+        </div>
+
+        <aside class="panel panel--sticky">
+          <h2 class="panel__title">Order summary</h2>
+
+          <div class="promo">
+            <input type="text" data-code-input placeholder="Discount code" aria-label="Discount code" autocomplete="off">
+            <button class="btn btn--ghost btn--sm" type="button" data-code-apply>Apply</button>
+          </div>
+          <p class="promo__msg" data-code-msg></p>
+
+          <div class="totals" data-totals></div>
+
+          <a class="btn btn--block" href="checkout.html" style="margin-top:1.4rem">Checkout</a>
+          <p style="font-size:.72rem;color:var(--ink-soft);text-align:center;margin:.9rem 0 0">
+            Taxes included. Shipping calculated at checkout.</p>
+        </aside>
+      </div>
+
+      <div class="empty" data-cart-empty hidden>
+        <div data-empty-mark></div>
+        <h2 style="font-size:1.8rem;margin-bottom:.5rem">Your cart is empty</h2>
+        <p>Nothing here yet — the Classic Crew is where most people start.</p>
+        <a class="btn" href="shop.html" style="margin-top:1rem">Shop grip socks</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div data-chrome="footer"></div>
+
+<script src="assets/js/art.js"></script>
+<script src="assets/js/products.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/cart.js"></script>
+</body>
+</html>

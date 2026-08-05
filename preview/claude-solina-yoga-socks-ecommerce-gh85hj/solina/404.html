@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found — Solina</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#6b1029">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Fonts load without blocking render or scripts: a slow CDN must never stall the shop -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&amp;family=Jost:wght@200;300;400&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&amp;family=Jost:wght@200;300;400&amp;display=swap" media="print" onload="this.media='all';this.onload=null">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&amp;family=Jost:wght@200;300;400&amp;display=swap"></noscript>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div data-chrome="header"></div>
+
+<main>
+  <div class="wrap wrap--narrow confirm">
+    <div class="confirm__seal" data-mark></div>
+    <p class="eyebrow">404</p>
+    <h1>This petal fell off.</h1>
+    <p class="lede center">The page you're after doesn't exist any more — but the socks certainly do.</p>
+    <p style="margin-top:2rem;display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap">
+      <a class="btn" href="shop.html">Shop grip socks</a>
+      <a class="btn btn--ghost" href="index.html">Back home</a>
+    </p>
+  </div>
+</main>
+
+<div data-chrome="footer"></div>
+
+<script src="assets/js/art.js"></script>
+<script src="assets/js/products.js"></script>
+<script src="assets/js/store.js"></script>
+<script>
+  document.querySelector("[data-mark]").innerHTML = SolinaArt.bloom({ size: 92, fill: "#e6dbc7" });
+</script>
+</body>
+</html>
