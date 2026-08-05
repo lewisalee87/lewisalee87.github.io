@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prebid wrapper documentation — Nestwise</title>
+<link rel="stylesheet" href="assets/css/site.css">
+<style>
+  .doc { background: #fff; border-radius: 8px; padding: 32px 40px; box-shadow: var(--nw-shadow); margin: 24px 0 48px; }
+  .doc h2 { font-size: 24px; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--nw-line); }
+  .doc h2:first-of-type { border-top: 0; padding-top: 0; margin-top: 24px; }
+  .doc h3 { font-size: 17px; margin-top: 28px; }
+  .doc p, .doc li { max-width: 78ch; }
+  .doc code { background: #f2f3f5; padding: 1px 5px; border-radius: 3px; font-size: 13px; }
+  .doc pre { background: #12151c; color: #d8dde8; padding: 16px; border-radius: 6px; overflow-x: auto; font-size: 12.5px; line-height: 1.6; }
+  .doc pre code { background: none; padding: 0; color: inherit; }
+  .doc table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; display: block; overflow-x: auto; }
+  .doc th, .doc td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--nw-line); vertical-align: top; }
+  .doc th { background: #fafafa; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--nw-ink-3); }
+  .doc td:first-child { white-space: nowrap; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .doc .callout { background: #fff8e1; border-left: 4px solid #f5a623; padding: 12px 16px; border-radius: 0 4px 4px 0; margin: 20px 0; }
+  .doc .callout--info { background: #e8f1ff; border-left-color: var(--nw-blue); }
+  .doc ul { padding-left: 20px; }
+  .doc li { margin: 4px 0; }
+</style>
+</head>
+
+<body data-nw-page="docs">
+
+<header class="nw-masthead">
+  <div class="nw-masthead__inner">
+    <a class="nw-logo" href="index.html"><span class="nw-logo__mark">◆</span>Nestwise</a>
+    <nav class="nw-nav">
+      <a href="index.html">Home</a>
+      <a href="search.html?channel=buy">Search</a>
+      <a href="property.html?id=nw-100241">Property</a>
+      <a href="README.html" aria-current="page">Docs</a>
+    </nav>
+  </div>
+</header>
+
+<main class="nw-wrap">
+<article class="doc">
+
+<h1>Nestwise Prebid wrapper</h1>
+<p>
+  A fictional Australian property portal wrapped around a configurable Prebid.js header bidding
+  stack. The site exists to give the wrapper somewhere realistic to run: sticky masthead, top
+  leaderboard, a results feed with in-feed ads, a sticky right rail, and a property page with
+  in-article and outstream slots.
+</p>
+<p>
+  Everything the wrapper does is driven by one config object. The <strong>Prebid Lab</strong> panel
+  edits that object in the browser, so you can change timeouts, granularity, bidders, consent,
+  floors, user IDs or the Prebid version and re-run the page without touching code.
+</p>
+
+<h2>Pages</h2>
+<ul>
+  <li><a href="index.html">Home</a> — leaderboard, mid-content billboard, rail MREC and half page.</li>
+  <li><a href="search.html?channel=buy">Search results</a> — in-feed slots created dynamically, plus a
+    “Load more” button that injects new slots and triggers an incremental auction.</li>
+  <li><a href="property.html?id=nw-100241">Property detail</a> — in-article MREC and an outstream video slot.</li>
+</ul>
+<p>Open the Lab with the floating button, the “Prebid Lab” nav button, or <code>Ctrl+Shift+P</code>.</p>
+
+<h2>The Lab’s tabs</h2>
+<table>
+  <tr><th>Tab</th><th>Shows</th></tr>
+  <tr><td>Auction</td><td>Slot states, per-auction bid waterfall with timing bars, the targeting handed to the ad server, and any config warnings.</td></tr>
+  <tr><td>GPT</td><td>Everything Google’s Publisher Console would show — see below.</td></tr>
+  <tr><td>Setup</td><td>Prebid version, auction settings, ad server and GAM account, loading behaviour, currency, mock demand.</td></tr>
+  <tr><td>Bidders</td><td>Per-bidder enablement and params, plus Prebid Server routing.</td></tr>
+  <tr><td>Privacy &amp; IDs</td><td>Consent, user ID modules, price floors, schain, first-party data.</td></tr>
+  <tr><td>Log</td><td>Every wrapper and Prebid event, timestamped from page init.</td></tr>
+  <tr><td>JSON</td><td>The raw config, a share URL, and diagnostics.</td></tr>
+</table>
+
+<h2>Sending GPT to your own GAM account</h2>
+<p>
+  Setup → <strong>GAM account</strong>. Change the <strong>network code</strong> and every slot’s ad unit
+  path is remapped to your network, keeping the inventory structure declared in <code>slots.js</code>
+  — <code>/19968336/header-bid-tag-1</code> becomes <code>/&lt;yours&gt;/header-bid-tag-1</code>.
+</p>
+<p>If your inventory is named differently, two more controls take over:</p>
+<ul>
+  <li><strong>Path template</strong> — applied to every slot, with <code>{network}</code>,
+    <code>{slot}</code> and <code>{page}</code> substituted. For example
+    <code>/{network}/nestwise/{page}/{slot}</code>.</li>
+  <li><strong>Per-slot ad unit paths</strong> — an explicit path for one position, overriding both.
+    The placeholder shows what that slot would request otherwise.</li>
+</ul>
+<p>
+  A <strong>publisher provided ID</strong> field is there too; it is passed to GPT via
+  <code>setPublisherProvidedId</code> before services are enabled.
+</p>
+<div class="callout">
+  Pointing at your own network means Prebid’s test line items no longer apply. Slots will only fill if
+  that network has <code>hb_pb</code> line items covering the CPMs being bid — the Lab warns about this
+  when you move off the test network with mock demand on.
+</div>
+
+<h2>Bid currency: USD or AUD</h2>
+<p>Setup → <strong>Currency</strong> has two selectors:</p>
+<ul>
+  <li><strong>Bid currency</strong> — what bidders, and mock demand, respond in.</li>
+  <li><strong>Ad server currency</strong> — what the auction settles in, and therefore what
+    <code>hb_pb</code> carries into GAM.</li>
+</ul>
+<p>
+  Prebid’s currency module engages by itself when the two differ, so there is no separate toggle to
+  leave in the wrong position. Conversion uses a static rate table (editable in the same section),
+  which means Prebid skips its rate-file fetch and conversions stay identical run to run — switch on
+  <em>Fetch live rates</em> if you want the real published rates instead.
+</p>
+<p>
+  When a bid has been converted, the Auction tab shows both values: the settled CPM, and underneath it
+  what the bidder actually said. Set bids to AUD with the ad server on USD and you can watch a
+  <code>5.04 AUD</code> bid become <code>3.33 USD</code> before it reaches the price bucket.
+</p>
+
+<h2>The GPT tab</h2>
+<p>
+  Everything GPT exposes, in the same panel as the Prebid data, so a blank slot can be diagnosed
+  without opening Google’s Publisher Console separately.
+</p>
+<ul>
+  <li><strong>Page</strong> — GPT version, network code, correlator, SRA, whether initial load is
+    disabled, PPID, slot count, and page-level key-values.</li>
+  <li><strong>Per slot</strong> — div id, requested ad unit path (and the original inventory path when
+    they differ), configured sizes, out-of-page, services, the
+    <strong>google query id</strong> GAM support asks for, render count and in-view percentage.</li>
+  <li><strong>Timeline</strong> — milliseconds from wrapper init to slot requested, response received,
+    render ended, creative onload and viewable.</li>
+  <li><strong>Delivery</strong> — line item, creative, advertiser, campaign, creative template,
+    source-agnostic line item and creative, backfill flag, label IDs, yield group IDs, company IDs.</li>
+  <li><strong>Slot targeting</strong> — the key-values on the slot itself, including the
+    <code>hb_*</code> keys Prebid set at hand-off.</li>
+</ul>
+<p>
+  Reading the delivery block against the Auction tab answers the usual question directly: a filled slot
+  with a line item ID that is not your Prebid line item means header bidding lost to direct demand,
+  while an empty slot with bids present means no line item matched the <code>hb_pb</code> value.
+</p>
+
+<h2>Reviewing changes before they go live</h2>
+<p>
+  The live site is whatever is on <code>main</code>. Work happens on a branch, and
+  <code>.github/workflows/preview.yml</code> publishes that branch to its own URL so it can be tested
+  on a real device before anything is merged:
+</p>
+<pre><code>https://lewisalee87.github.io/preview/&lt;branch-slug&gt;/publisher/</code></pre>
+<p>
+  <a href="/preview/">/preview/</a> lists whatever is currently published, with the commit each build
+  came from. Every preview page carries a <strong>PREVIEW</strong> banner in the bottom-left corner
+  with a link back to the live site, because an unmerged build is otherwise indistinguishable from
+  production — which is exactly how you end up testing the wrong thing.
+</p>
+<p>How it fits together:</p>
+<ol>
+  <li>Push to a <code>claude/**</code> or <code>preview/**</code> branch.</li>
+  <li>The workflow copies that branch's <code>publisher/</code> into <code>preview/&lt;slug&gt;/</code>
+    on <code>main</code> and pushes it. GitHub Pages serves only one branch, so previews have to live
+    inside it — but the live <code>publisher/</code> directory is never touched.</li>
+  <li>Test the preview URL. Open a pull request when it looks right.</li>
+  <li>Merging the pull request is what changes the live site. Closing it deletes the preview.</li>
+</ol>
+<div class="callout callout--info">
+  The trigger is <code>push</code>, not <code>pull_request</code>, on purpose: for pull request events
+  GitHub runs the workflow file from the <em>base</em> branch, which would mean a new or edited preview
+  workflow could never test itself. On push it runs from the branch being pushed.
+</div>
+
+<h2>Files</h2>
+<table>
+  <tr><th>Path</th><th>What it does</th></tr>
+  <tr><td>prebid-wrapper/config.js</td><td>Default config, localStorage persistence, <code>?pbcfg=</code> and query-string overrides, share-URL generation.</td></tr>
+  <tr><td>prebid-wrapper/slots.js</td><td>Slot inventory: sizes per device band, GAM paths, lazy/ATF flags, per-slot floors, the in-feed template.</td></tr>
+  <tr><td>prebid-wrapper/bidders.js</td><td>Bidder catalogue: params each bidder needs and how to derive them per slot.</td></tr>
+  <tr><td>prebid-wrapper/wrapper.js</td><td>The wrapper itself — slot discovery, ad unit building, Prebid load and <code>setConfig</code>, GPT integration, lazy loading, refresh, mock demand, event instrumentation.</td></tr>
+  <tr><td>prebid-wrapper/lab.js</td><td>The control panel: config editors plus live auction, waterfall, targeting and log read-outs.</td></tr>
+  <tr><td>assets/js/site.js</td><td>Publisher-side code: renders listings, builds slot containers, publishes page first-party data.</td></tr>
+</table>
+
+<h2>How a page load runs</h2>
+<pre><code>discover [data-nw-slot] containers in the DOM
+  → resolve each against slots.js for this page type + device band
+      (a slot with no sizes on this device is collapsed, not requested)
+  → define GPT slots, disableInitialLoad, enableServices
+  → load Prebid.js, apply setConfig, register event listeners
+  → auction for eager slots; lazy slots wait on an IntersectionObserver
+  → bidsBackHandler (or the failsafe timer, whichever fires first)
+      → pbjs.setTargetingForGPTAsync → googletag.pubads().refresh(slots)
+      → or, with the ad server off, pbjs.renderAd straight into the div</code></pre>
+
+<h2>Mock demand</h2>
+<p>
+  Mock bidding is <strong>on by default</strong>. The wrapper builds
+  <code>debugging.intercept</code> rules — a documented Prebid feature — so bid requests are answered
+  locally instead of over the network. Every downstream stage is still real: the auction runs, price
+  granularity applies, targeting keys are set, the ad server is called, the creative renders.
+</p>
+<p>Tunable from the Lab’s Setup tab: fill rate, CPM range, response delay range, timeout rate, deal rate,
+  bid currency and a random seed. Set the seed to a non-zero value to make an auction repeatable.</p>
+<p>Turn mock off (<code>?pbmock=0</code>) to call the bidders’ real test endpoints instead.</p>
+
+<div class="callout">
+  <strong>The credentials in <code>bidders.js</code> are public test IDs</strong> taken from the
+  Prebid.js integration examples, and the GAM paths are Prebid’s own test ad units
+  (<code>/19968336/header-bid-tag-*</code>). They are useful because they reliably respond; they are
+  worth nothing as inventory. Replace both before pointing this at anything real.
+</div>
+
+<h2>Query-string shortcuts</h2>
+<p>Handy for sharing a reproduction or scripting a comparison — they override stored config for that load only.</p>
+<table>
+  <tr><th>Parameter</th><th>Effect</th></tr>
+  <tr><td>?pbtimeout=2000</td><td>Bidder timeout in milliseconds.</td></tr>
+  <tr><td>?pbfailsafe=4000</td><td>Failsafe timeout before the ad server is called regardless.</td></tr>
+  <tr><td>?pbmock=0</td><td>Disable mock demand and call the real bidder endpoints.</td></tr>
+  <tr><td>?pbadserver=none</td><td>Skip GAM entirely; render the winning bid directly.</td></tr>
+  <tr><td>?pbversion=9.53.5</td><td>Load a different Prebid.js version from jsDelivr.</td></tr>
+  <tr><td>?pbnetwork=1234567</td><td>Send GPT requests to this GAM network code.</td></tr>
+  <tr><td>?pbcur=AUD</td><td>Currency bids respond in.</td></tr>
+  <tr><td>?pbadcur=USD</td><td>Currency the ad server settles in; conversion turns on when it differs from <code>pbcur</code>.</td></tr>
+  <tr><td>?pbbidders=appnexus,ix</td><td>Enable only these bidders.</td></tr>
+  <tr><td>?pbgranularity=high</td><td>low · medium · high · auto · dense · custom</td></tr>
+  <tr><td>?pblazy=0</td><td>Request every slot up front instead of on scroll.</td></tr>
+  <tr><td>?pbrefresh=1</td><td>Enable auto refresh.</td></tr>
+  <tr><td>?pbfloors=1</td><td>Enable the price floors module.</td></tr>
+  <tr><td>?pbs2s=1</td><td>Enable the Prebid Server s2sConfig.</td></tr>
+  <tr><td>?pbconsent=static</td><td>off · static · iab</td></tr>
+  <tr><td>?pbdebug=0</td><td>Quieten Prebid’s console logging.</td></tr>
+  <tr><td>?pbcfg=&lt;base64&gt;</td><td>A full or partial config. The Lab’s JSON tab generates these.</td></tr>
+</table>
+
+<h2>Things worth testing</h2>
+<table>
+  <tr><th>Question</th><th>How</th></tr>
+  <tr><td>Timeout curve</td><td>Load the same page at <code>?pbtimeout=500</code>, <code>1200</code>, <code>2500</code> and compare bids received against auction duration in the Auction tab.</td></tr>
+  <tr><td>Granularity</td><td>Switch <code>pbgranularity</code> and watch <code>hb_pb</code> in the targeting read-out — this is what decides which line item can win.</td></tr>
+  <tr><td>Lazy loading value</td><td><code>?pblazy=0</code> versus the default, comparing auction count and total bids for a page nobody scrolls.</td></tr>
+  <tr><td>One bidder’s contribution</td><td><code>?pbbidders=</code> with and without a bidder; compare the top CPM per slot.</td></tr>
+  <tr><td>Consent impact</td><td>Set TCF to static, then edit the consent string. Bidders that need consent drop out of the waterfall.</td></tr>
+  <tr><td>Floors</td><td>Enable floors and raise the default above your mock CPM range — bids start appearing as <code>bidRejected</code> in the log. Keep <code>floors.currency</code> equal to the bid currency unless the currency module is on.</td></tr>
+  <tr><td>Version upgrades</td><td>Run the same <code>?pbcfg=</code> against two <code>?pbversion=</code> values.</td></tr>
+  <tr><td>Currency conversion</td><td><code>?pbcur=AUD&amp;pbadcur=USD</code> — the Auction tab shows each bid before and after conversion, and <code>hb_pb</code> lands in the ad server currency.</td></tr>
+  <tr><td>Your own GAM inventory</td><td>Set the network code in Setup, then read the GPT tab: requested path, line item and creative IDs tell you whether your line items matched.</td></tr>
+  <tr><td>Incremental auctions</td><td>On search, press “Load more” and watch a fresh auction run for only the new in-feed slots.</td></tr>
+</table>
+
+<h2>Silent no-op guard</h2>
+<p>
+  Several config combinations are accepted by Prebid and then quietly do nothing. The page still looks
+  healthy, which makes them expensive to find. At init the wrapper checks for the ones that bite most
+  often and shows them at the top of the Auction tab with the fix:
+</p>
+<ul>
+  <li>Price floors in a currency bids do not arrive in, with the currency module off — Prebid cannot
+    compare them, so it skips enforcement entirely.</li>
+  <li>Static TCF consent with no vendor consent granted — every bidder is dropped before it is called.</li>
+  <li>GPT initial load left enabled — slots call the ad server before bids are back, so header bidding
+    loses nearly every auction.</li>
+  <li>A failsafe timeout at or below the bidder timeout — the failsafe fires first and no bid ever counts.</li>
+  <li>Server-side bidding enabled with no bidders routed to Prebid Server.</li>
+</ul>
+
+<h2>Pointing it at real inventory</h2>
+<ol>
+  <li><strong>Bidder params</strong> — replace the defaults in <code>bidders.js</code> with your own IDs, or
+    override them per-bidder in the Lab and share the resulting config URL.</li>
+  <li><strong>GAM paths</strong> — set the network code in the Lab’s GAM account section (no code edit
+    needed), or change <code>GAM_NETWORK</code> and each <code>gamPath</code> in <code>slots.js</code>
+    if you want new defaults baked in.</li>
+  <li><strong>Line items</strong> — GAM needs Prebid price-priority line items keyed on <code>hb_pb</code>
+    at the granularity you configured, each serving the Prebid universal creative. Without them a bid
+    can win the Prebid auction and still never render.</li>
+  <li><strong>Prebid build</strong> — the default jsDelivr URL is the all-modules
+    <code>not-for-prod</code> bundle, which is ~3&nbsp;MB. For production, build Prebid with only the
+    adapters and modules you use and set <code>prebid.url</code> to your hosted copy.</li>
+</ol>
+
+<div class="callout callout--info">
+  <strong>Debugging a slot that stays blank.</strong> Switch the ad server to “None” in the Lab. If the
+  ad renders, the auction is fine and the problem is GAM line items or targeting. If it still does not,
+  the problem is upstream — check the Auction tab for bids and the Log tab for
+  <code>bidRejected</code> or <code>adRenderFailed</code>.
+</div>
+
+<h2>Console API</h2>
+<pre><code>NW.wrapper.summary()            // one row per auction: duration, bids, timeouts, top CPM
+NW.wrapper.getState()           // slots, auctions, event log, timings, errors
+NW.wrapper.refreshSlots()       // re-run the auction for every refreshable slot
+NW.wrapper.refreshSlots(['mrec-rail-1'])
+NW.wrapper.addSlots(['infeed-9'])  // register a slot injected after load
+NW.config.current               // the resolved config for this page load
+NW.config.shareUrl(NW.config.current)</code></pre>
+<p>
+  The repo’s <a href="../Ad%20Inspector%20Ad%20Unit%20071125.js">Ad Inspector</a> bookmarklet also works
+  here — slot divs are named <code>gpt-ad-*</code> and Prebid ad unit codes match the div ids, which is
+  what it looks for. The Lab’s JSON tab has an <em>Inject</em> button for it.
+</p>
+
+<h2>Known limits</h2>
+<ul>
+  <li>Changing most Prebid settings requires a page reload, because <code>setConfig</code> is applied
+    before the first auction. “Apply &amp; reload” does exactly that; “Run auction” re-runs with the
+    config already in force.</li>
+  <li>The mock outstream renderer pulls a player from a third-party CDN. If that is blocked, the video
+    slot wins a bid but renders nothing.</li>
+  <li>Server-side bidding needs a Prebid Server account that will accept this origin; the default
+    endpoint will reject unknown accounts.</li>
+</ul>
+
+</article>
+</main>
+
+<footer class="nw-footer">
+  <div class="nw-wrap">
+    <p class="nw-footer__legal" style="border:0;margin:0;padding:0;">
+      Nestwise is a fictional property portal built as a test harness for a custom Prebid.js wrapper.
+      Listings, agencies and agents are invented.
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

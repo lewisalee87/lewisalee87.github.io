@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nestwise — Real Estate &amp; Property for Sale in Australia</title>
+<meta name="description" content="Nestwise is a demo property portal used as a testbed for a custom Prebid.js header bidding wrapper.">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="prebid-wrapper/lab.css">
+
+<!-- ===================================================================
+     Ad stack bootstrap. Declared as early as possible so googletag.cmd and
+     pbjs.que exist before any wrapper code queues onto them.
+     =================================================================== -->
+<script>
+  window.googletag = window.googletag || { cmd: [] };
+  window.pbjs = window.pbjs || { que: [] };
+</script>
+</head>
+
+<body data-nw-page="home">
+
+<header class="nw-masthead">
+  <div class="nw-masthead__inner">
+    <a class="nw-logo" href="index.html"><span class="nw-logo__mark">◆</span>Nestwise</a>
+    <nav class="nw-nav">
+      <a href="search.html?channel=buy" aria-current="page">Buy</a>
+      <a href="search.html?channel=rent">Rent</a>
+      <a href="search.html?channel=buy&amp;type=land">New homes</a>
+      <a href="search.html?channel=buy">Sold</a>
+      <a href="search.html?channel=buy">Home loans</a>
+    </nav>
+    <div class="nw-masthead__actions">
+      <button class="nw-btn" type="button" data-nw-lab-open>Prebid Lab</button>
+      <button class="nw-btn nw-btn--primary" type="button">Sign in</button>
+    </div>
+  </div>
+</header>
+
+<!-- Slot: top leaderboard, above the fold, eager loaded -->
+<div class="nw-ad nw-ad--leaderboard nw-ad--leaderboard-top">
+  <div class="nw-ad__slot" id="gpt-ad-leaderboard-top" data-nw-slot="leaderboard-top">970x250 / 728x90 / 320x50</div>
+</div>
+
+<section class="nw-hero">
+  <div class="nw-wrap">
+    <h1>Find your next place</h1>
+    <p>Over 12 properties, none of them real. All of them useful for testing header bidding.</p>
+    <form class="nw-searchbar" data-nw-searchbar>
+      <input type="search" name="q" placeholder="Search suburb, postcode or state" aria-label="Search location">
+      <select name="channel" aria-label="Buy or rent">
+        <option value="buy">Buy</option>
+        <option value="rent">Rent</option>
+      </select>
+      <select name="type" aria-label="Property type">
+        <option value="">All types</option>
+        <option value="house">House</option>
+        <option value="apartment">Apartment</option>
+        <option value="townhouse">Townhouse</option>
+        <option value="land">Land</option>
+      </select>
+      <button class="nw-btn nw-btn--primary" type="submit">Search</button>
+    </form>
+  </div>
+</section>
+
+<main class="nw-wrap">
+  <div class="nw-layout">
+    <div>
+      <div class="nw-section-head">
+        <h2>Featured properties</h2>
+        <a href="search.html?channel=buy">View all for sale</a>
+      </div>
+      <div class="nw-grid" id="nw-featured"></div>
+
+      <div class="nw-section-head">
+        <h2>New rentals this week</h2>
+        <a href="search.html?channel=rent">View all rentals</a>
+      </div>
+      <div class="nw-grid" id="nw-rentals"></div>
+
+      <!-- Slot: mid-content billboard, lazy loaded -->
+      <div class="nw-ad nw-ad--leaderboard">
+        <div class="nw-ad__slot" id="gpt-ad-billboard-mid" data-nw-slot="billboard-mid">970x250 / 728x90</div>
+      </div>
+    </div>
+
+    <aside class="nw-rail">
+      <!-- Slot: rail MREC 1, above the fold on desktop -->
+      <div class="nw-ad nw-ad--mrec">
+        <div class="nw-ad__slot" id="gpt-ad-mrec-rail-1" data-nw-slot="mrec-rail-1">300x250</div>
+      </div>
+      <!-- Slot: rail half page, lazy loaded -->
+      <div class="nw-ad nw-ad--halfpage">
+        <div class="nw-ad__slot" id="gpt-ad-halfpage-rail-2" data-nw-slot="halfpage-rail-2">300x600</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<!-- Slot: bottom leaderboard, lazy loaded -->
+<div class="nw-ad nw-ad--leaderboard">
+  <div class="nw-ad__slot" id="gpt-ad-leaderboard-bottom" data-nw-slot="leaderboard-bottom">728x90 / 320x50</div>
+</div>
+
+<footer class="nw-footer">
+  <div class="nw-wrap">
+    <div class="nw-footer__cols">
+      <div>
+        <h4>Buy</h4>
+        <ul><li><a href="search.html?channel=buy">Houses for sale</a></li><li><a href="search.html?channel=buy&amp;type=apartment">Apartments</a></li><li><a href="search.html?channel=buy&amp;type=land">Land</a></li></ul>
+      </div>
+      <div>
+        <h4>Rent</h4>
+        <ul><li><a href="search.html?channel=rent">Rental properties</a></li><li><a href="search.html?channel=rent&amp;type=apartment">Apartments to rent</a></li></ul>
+      </div>
+      <div>
+        <h4>For this demo</h4>
+        <ul><li><a href="README.html">Wrapper documentation</a></li><li><a href="#" data-nw-lab-open>Open Prebid Lab</a></li></ul>
+      </div>
+    </div>
+    <p class="nw-footer__legal">
+      Nestwise is a fictional property portal built as a test harness for a custom Prebid.js wrapper.
+      Listings, agencies and agents are invented. No real advertising revenue is generated here.
+    </p>
+  </div>
+</footer>
+
+<!-- Site -->
+<script src="assets/js/listings.js"></script>
+<script src="assets/js/site.js"></script>
+
+<!-- Prebid wrapper -->
+<script src="prebid-wrapper/bidders.js"></script>
+<script src="prebid-wrapper/slots.js"></script>
+<script src="prebid-wrapper/config.js"></script>
+<script src="prebid-wrapper/wrapper.js"></script>
+<script src="prebid-wrapper/lab.js"></script>
+</body>
+</html>

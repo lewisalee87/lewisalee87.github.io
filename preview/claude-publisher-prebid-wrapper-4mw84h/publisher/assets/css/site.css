@@ -1,0 +1,273 @@
+/* ==========================================================================
+   Nestwise — a fictional AU property portal used as a Prebid testbed.
+   Layout deliberately mirrors the shape of a mainstream real estate portal:
+   sticky masthead, top leaderboard, results feed with in-feed ads, sticky
+   right rail with MRECs.
+   ========================================================================== */
+
+:root {
+  --nw-red: #e4002b;
+  --nw-red-dark: #b60022;
+  --nw-ink: #1a1a1a;
+  --nw-ink-2: #4a4a4a;
+  --nw-ink-3: #767676;
+  --nw-line: #e0e0e0;
+  --nw-bg: #f4f4f4;
+  --nw-surface: #ffffff;
+  --nw-blue: #0a5cff;
+  --nw-radius: 8px;
+  --nw-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+  --nw-shadow-lg: 0 4px 16px rgba(0, 0, 0, .14);
+  --nw-max: 1240px;
+  --nw-masthead-h: 64px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--nw-ink);
+  background: var(--nw-bg);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; display: block; }
+h1, h2, h3, h4 { margin: 0 0 .5em; line-height: 1.25; }
+
+.nw-wrap { max-width: var(--nw-max); margin: 0 auto; padding: 0 16px; }
+.nw-visually-hidden {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ---------- Masthead ---------- */
+
+.nw-masthead {
+  position: sticky; top: 0; z-index: 500;
+  background: var(--nw-surface);
+  border-bottom: 1px solid var(--nw-line);
+  height: var(--nw-masthead-h);
+  display: flex; align-items: center;
+}
+.nw-masthead__inner {
+  display: flex; align-items: center; gap: 24px;
+  width: 100%; max-width: var(--nw-max); margin: 0 auto; padding: 0 16px;
+}
+.nw-logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
+.nw-logo__mark {
+  width: 30px; height: 30px; border-radius: 6px;
+  background: var(--nw-red); color: #fff;
+  display: grid; place-items: center; font-size: 16px;
+}
+.nw-nav { display: flex; gap: 4px; flex: 1; }
+.nw-nav a {
+  padding: 8px 12px; border-radius: 4px; font-weight: 600; font-size: 14px; color: var(--nw-ink-2);
+}
+.nw-nav a:hover { background: var(--nw-bg); color: var(--nw-ink); }
+.nw-nav a[aria-current="page"] { color: var(--nw-red); }
+.nw-masthead__actions { display: flex; align-items: center; gap: 12px; }
+.nw-btn {
+  border: 1px solid var(--nw-line); background: var(--nw-surface); color: var(--nw-ink);
+  border-radius: 4px; padding: 8px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
+  font-family: inherit;
+}
+.nw-btn:hover { background: var(--nw-bg); }
+.nw-btn--primary { background: var(--nw-red); border-color: var(--nw-red); color: #fff; }
+.nw-btn--primary:hover { background: var(--nw-red-dark); border-color: var(--nw-red-dark); }
+
+/* ---------- Ad slots ---------- */
+
+.nw-ad {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  margin: 16px auto;
+  position: relative;
+}
+.nw-ad::before {
+  content: "Advertisement";
+  font-size: 9px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--nw-ink-3); margin-bottom: 4px;
+}
+/* Placeholder frame so unfilled slots stay visible while testing. */
+.nw-ad__slot {
+  background: #fff;
+  border: 1px dashed var(--nw-line);
+  display: grid; place-items: center;
+  min-width: 300px;
+  color: #c4c4c4; font-size: 11px;
+  position: relative;
+}
+.nw-ad__slot[data-nw-state="filled"] { border-style: solid; border-color: transparent; background: transparent; }
+.nw-ad__slot[data-nw-state="empty"] { opacity: .5; }
+.nw-ad--leaderboard .nw-ad__slot { min-height: 90px; width: 100%; max-width: 970px; }
+.nw-ad--mrec .nw-ad__slot { min-height: 250px; width: 300px; }
+.nw-ad--halfpage .nw-ad__slot { min-height: 600px; width: 300px; }
+.nw-ad--infeed { margin: 0; }
+.nw-ad--infeed .nw-ad__slot { min-height: 250px; width: 100%; max-width: 300px; }
+.nw-ad--outstream .nw-ad__slot { min-height: 250px; width: 100%; max-width: 640px; }
+
+.nw-ad--leaderboard-top {
+  background: var(--nw-surface);
+  border-bottom: 1px solid var(--nw-line);
+  margin: 0; padding: 12px 0;
+}
+
+/* ---------- Search / hero ---------- */
+
+.nw-hero {
+  background: linear-gradient(140deg, #2b1a4a 0%, #4a1f52 55%, #7a1f3d 100%);
+  color: #fff; padding: 56px 0 64px;
+}
+.nw-hero h1 { font-size: 34px; font-weight: 800; letter-spacing: -.02em; max-width: 16ch; }
+.nw-hero p { opacity: .85; margin: 0 0 24px; }
+.nw-searchbar {
+  display: flex; gap: 8px; background: #fff; padding: 8px; border-radius: var(--nw-radius);
+  box-shadow: var(--nw-shadow-lg); max-width: 720px;
+}
+.nw-searchbar input {
+  flex: 1; border: 0; padding: 12px 14px; font-size: 15px; font-family: inherit; color: var(--nw-ink);
+  min-width: 0;
+}
+.nw-searchbar input:focus { outline: 2px solid var(--nw-blue); outline-offset: -2px; border-radius: 4px; }
+.nw-searchbar select {
+  border: 0; padding: 12px 8px; font-size: 14px; font-family: inherit; color: var(--nw-ink-2);
+  background: transparent; border-left: 1px solid var(--nw-line);
+}
+.nw-searchbar .nw-btn { padding: 12px 24px; }
+
+/* ---------- Page layout ---------- */
+
+.nw-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 32px;
+  align-items: start; padding: 24px 0 48px;
+}
+.nw-rail { position: sticky; top: calc(var(--nw-masthead-h) + 16px); display: grid; gap: 24px; }
+
+.nw-section-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin: 32px 0 12px;
+}
+.nw-section-head h2 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+.nw-section-head a { color: var(--nw-blue); font-weight: 600; font-size: 14px; }
+
+/* ---------- Listing cards ---------- */
+
+.nw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.nw-feed { display: grid; gap: 16px; }
+
+.nw-card {
+  background: var(--nw-surface); border-radius: var(--nw-radius); overflow: hidden;
+  box-shadow: var(--nw-shadow); display: flex; flex-direction: column;
+}
+.nw-card__media { position: relative; aspect-ratio: 4 / 3; background: #ddd; }
+.nw-card__media svg { width: 100%; height: 100%; display: block; }
+.nw-card__badge {
+  position: absolute; top: 10px; left: 10px;
+  background: rgba(0, 0, 0, .72); color: #fff;
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+  padding: 4px 8px; border-radius: 3px;
+}
+.nw-card__count {
+  position: absolute; bottom: 10px; right: 10px;
+  background: rgba(0, 0, 0, .6); color: #fff; font-size: 11px; padding: 3px 7px; border-radius: 3px;
+}
+.nw-card__body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.nw-card__price { font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+.nw-card__addr { color: var(--nw-ink-2); font-size: 14px; }
+.nw-card__suburb { font-weight: 600; }
+.nw-card__features { display: flex; gap: 14px; color: var(--nw-ink-2); font-size: 13px; margin-top: auto; padding-top: 8px; }
+.nw-card__features span { display: flex; align-items: center; gap: 4px; }
+.nw-card__foot {
+  border-top: 1px solid var(--nw-line); padding: 10px 14px;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px; color: var(--nw-ink-3);
+}
+.nw-card__agency { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--nw-ink-2); }
+.nw-card__agency i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+/* Wide card used in the results feed: photo on the left, body above footer on
+   the right. Grid rather than flex so the footer stays under the body. */
+.nw-card--wide {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+}
+.nw-card--wide .nw-card__media { grid-row: 1 / span 2; width: auto; }
+.nw-card--wide .nw-card__body { padding: 16px 20px; }
+
+/* In-feed ad container matches card rhythm */
+.nw-feed-ad {
+  background: var(--nw-surface); border-radius: var(--nw-radius); box-shadow: var(--nw-shadow);
+  padding: 12px; display: grid; place-items: center;
+}
+
+/* ---------- Property detail ---------- */
+
+.nw-gallery { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 4px; border-radius: var(--nw-radius); overflow: hidden; }
+.nw-gallery > * { aspect-ratio: 4 / 3; background: #ddd; }
+.nw-gallery > *:first-child { grid-row: span 2; aspect-ratio: 16 / 10; }
+
+.nw-detail__price { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 20px 0 4px; }
+.nw-detail__addr { font-size: 17px; color: var(--nw-ink-2); }
+.nw-detail__specs { display: flex; gap: 24px; padding: 16px 0; border-bottom: 1px solid var(--nw-line); margin-bottom: 20px; }
+.nw-detail__specs b { font-size: 17px; }
+.nw-prose { background: var(--nw-surface); border-radius: var(--nw-radius); padding: 24px; box-shadow: var(--nw-shadow); }
+.nw-prose p { margin: 0 0 1em; }
+.nw-agent {
+  background: var(--nw-surface); border-radius: var(--nw-radius); padding: 20px; box-shadow: var(--nw-shadow);
+  display: grid; gap: 12px; text-align: center;
+}
+.nw-agent__avatar {
+  width: 72px; height: 72px; border-radius: 50%; margin: 0 auto;
+  background: linear-gradient(135deg, #6a4c93, #e4002b); display: grid; place-items: center;
+  color: #fff; font-weight: 800; font-size: 24px;
+}
+
+/* ---------- Footer ---------- */
+
+.nw-footer {
+  background: #1a1a1a; color: #b0b0b0; padding: 40px 0; margin-top: 40px; font-size: 13px;
+}
+.nw-footer a { color: #e0e0e0; }
+.nw-footer__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 24px; }
+.nw-footer h4 { color: #fff; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+.nw-footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.nw-footer__legal { border-top: 1px solid #333; margin-top: 28px; padding-top: 20px; color: #888; }
+
+/* ---------- Preview banner ----------
+   Shown only when the page is served from /preview/<branch>/, so an unmerged
+   build is never mistaken for the live site. Sits bottom-left to stay clear of
+   the Prebid Lab's toggle button on the right. */
+
+.nw-preview {
+  position: fixed; left: 0; bottom: 0; z-index: 2147482000;
+  background: #7a1f3d; color: #fff;
+  font: 600 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 7px 12px; border-radius: 0 6px 0 0;
+  display: flex; align-items: center; gap: 10px;
+  box-shadow: 0 -1px 8px rgba(0, 0, 0, .25);
+  max-width: calc(100vw - 160px);
+}
+.nw-preview b { background: #fff; color: #7a1f3d; padding: 1px 6px; border-radius: 3px; letter-spacing: .06em; }
+.nw-preview span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nw-preview a { color: #ffd7e2; text-decoration: underline; white-space: nowrap; }
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1024px) {
+  .nw-layout { grid-template-columns: minmax(0, 1fr); }
+  .nw-rail { position: static; grid-template-columns: repeat(auto-fit, minmax(300px, max-content)); justify-content: center; }
+}
+@media (max-width: 760px) {
+  .nw-nav { display: none; }
+  .nw-hero { padding: 32px 0 40px; }
+  .nw-hero h1 { font-size: 26px; }
+  .nw-searchbar { flex-wrap: wrap; }
+  .nw-searchbar select, .nw-searchbar .nw-btn { flex: 1; }
+  .nw-card--wide { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
+  .nw-card--wide .nw-card__media { grid-row: auto; width: 100%; }
+  .nw-gallery { grid-template-columns: 1fr 1fr; }
+  .nw-gallery > *:first-child { grid-column: span 2; grid-row: auto; }
+}
