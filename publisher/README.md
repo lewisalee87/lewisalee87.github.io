@@ -9,6 +9,20 @@ Live pages: `index.html`, `search.html`, `property.html`.
 Full documentation with a config reference and test recipes: **[README.html](README.html)** (rendered
 on the site).
 
+## Reviewing changes before they go live
+
+The live site is whatever is on `main`. Work happens on a branch, and
+`.github/workflows/preview.yml` publishes that branch to its own URL:
+
+```
+https://lewisalee87.github.io/preview/<branch-slug>/publisher/
+```
+
+`/preview/` lists what is currently published. Every preview page shows a **PREVIEW** banner
+bottom-left with a link back to the live site. Merging the pull request is what changes the live
+site; closing it deletes the preview. Previews are committed to `main` under `preview/` because
+GitHub Pages serves only one branch — the live `publisher/` directory is never touched.
+
 ## Layout
 
 | Path | Purpose |

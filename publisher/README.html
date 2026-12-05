@@ -143,6 +143,34 @@
   while an empty slot with bids present means no line item matched the <code>hb_pb</code> value.
 </p>
 
+<h2>Reviewing changes before they go live</h2>
+<p>
+  The live site is whatever is on <code>main</code>. Work happens on a branch, and
+  <code>.github/workflows/preview.yml</code> publishes that branch to its own URL so it can be tested
+  on a real device before anything is merged:
+</p>
+<pre><code>https://lewisalee87.github.io/preview/&lt;branch-slug&gt;/publisher/</code></pre>
+<p>
+  <a href="/preview/">/preview/</a> lists whatever is currently published, with the commit each build
+  came from. Every preview page carries a <strong>PREVIEW</strong> banner in the bottom-left corner
+  with a link back to the live site, because an unmerged build is otherwise indistinguishable from
+  production — which is exactly how you end up testing the wrong thing.
+</p>
+<p>How it fits together:</p>
+<ol>
+  <li>Push to a <code>claude/**</code> or <code>preview/**</code> branch.</li>
+  <li>The workflow copies that branch's <code>publisher/</code> into <code>preview/&lt;slug&gt;/</code>
+    on <code>main</code> and pushes it. GitHub Pages serves only one branch, so previews have to live
+    inside it — but the live <code>publisher/</code> directory is never touched.</li>
+  <li>Test the preview URL. Open a pull request when it looks right.</li>
+  <li>Merging the pull request is what changes the live site. Closing it deletes the preview.</li>
+</ol>
+<div class="callout callout--info">
+  The trigger is <code>push</code>, not <code>pull_request</code>, on purpose: for pull request events
+  GitHub runs the workflow file from the <em>base</em> branch, which would mean a new or edited preview
+  workflow could never test itself. On push it runs from the branch being pushed.
+</div>
+
 <h2>Files</h2>
 <table>
   <tr><th>Path</th><th>What it does</th></tr>
